@@ -1,0 +1,26 @@
+/* Independent tool definitions. Add tools here and register their keywords. */
+window.TOOLS=[
+{id:"calculator",name:"Calculator",category:"Math",emoji:"🧮",desc:"Calculate expressions safely.",keywords:"calculator calculate math arithmetic expression",popular:true},
+{id:"percentage",name:"Percentage calculator",category:"Math",emoji:"％",desc:"Find percentages and percentage changes.",keywords:"percentage percent % of discount increase decrease",popular:true},
+{id:"converter",name:"Unit converter",category:"General",emoji:"⚖️",desc:"Convert common units.",keywords:"unit converter convert length weight temperature",popular:true},
+{id:"words",name:"Word counter",category:"Text",emoji:"📝",desc:"Count words, characters and lines.",keywords:"word counter characters text count",popular:true},
+{id:"compare",name:"Text comparison",category:"Text",emoji:"🔎",desc:"Compare two text blocks.",keywords:"compare diff comparison text files",popular:true},
+{id:"json",name:"JSON formatter",category:"Developer",emoji:"{ }",desc:"Format and validate JSON.",keywords:"json formatter format validate pretty",popular:true},
+{id:"base64",name:"Base64",category:"Developer",emoji:"🔐",desc:"Encode or decode Base64 text.",keywords:"base64 encode decode",popular:true},
+{id:"password",name:"Password generator",category:"General",emoji:"🔑",desc:"Generate random passwords locally.",keywords:"password generator secure random",popular:true},
+{id:"image-resize",name:"Image resizer",category:"Image",emoji:"🖼️",desc:"Resize an image in your browser.",keywords:"image resize scale dimensions",popular:true},
+{id:"image-compress",name:"Image compressor",category:"Image",emoji:"🗜️",desc:"Reduce image size with browser encoding.",keywords:"image compress compression reduce size",popular:true},
+{id:"case",name:"Case converter",category:"Text",emoji:"Aa",desc:"Change text case.",keywords:"case uppercase lowercase title text",popular:false},
+{id:"clean",name:"Text cleaner",category:"Text",emoji:"🧹",desc:"Trim spaces and remove blank lines.",keywords:"clean text trim whitespace blank lines",popular:false},
+{id:"random",name:"Random number",category:"General",emoji:"🎲",desc:"Pick a random number in a range.",keywords:"random number dice",popular:false},
+{id:"date",name:"Date calculator",category:"General",emoji:"📅",desc:"Calculate days between dates.",keywords:"date days between date calculator",popular:false},
+{id:"average",name:"Average calculator",category:"Math",emoji:"📊",desc:"Calculate average, min and max.",keywords:"average mean statistics",popular:false},
+{id:"color",name:"Color converter",category:"Developer",emoji:"🎨",desc:"Convert HEX and RGB colors.",keywords:"color converter hex rgb",popular:false},
+{id:"url",name:"URL encoder",category:"Developer",emoji:"🔗",desc:"Encode and decode URL text.",keywords:"url encode decode percent",popular:false},
+{id:"timestamp",name:"Timestamp converter",category:"Developer",emoji:"⏱️",desc:"Convert Unix timestamps and dates.",keywords:"timestamp unix time date",popular:false},
+{id:"notes",name:"Notes",category:"Productivity",emoji:"📒",desc:"Keep a note saved on this device.",keywords:"notes note memo",popular:false},
+{id:"todo",name:"To-do list",category:"Productivity",emoji:"☑️",desc:"Manage a simple local task list.",keywords:"todo checklist task tasks list",popular:false},
+{id:"pomodoro",name:"Pomodoro timer",category:"Productivity",emoji:"🍅",desc:"25-minute focus timer.",keywords:"pomodoro focus timer",popular:false},
+{id:"lorem",name:"Lorem Ipsum",category:"Text",emoji:"📃",desc:"Generate placeholder text.",keywords:"lorem ipsum placeholder",popular:false},
+{id:"fileinfo",name:"File information",category:"Files",emoji:"📁",desc:"Inspect file name, type and size.",keywords:"file info file information size",popular:false}
+];
