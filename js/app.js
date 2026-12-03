@@ -5,21 +5,98 @@
   const KEY = "multitools.v1";
   const DEFAULT_STATE = { favorites: [], hidden: [], pinned: [], recent: [], theme: "dark" };
   let state = { ...DEFAULT_STATE };
+  let activeLibraryTab = "";
+  const ROUTE_MARKER = "multiToolsRoute";
+  let userDatabasePromise = null;
+  let restoringRoute = false;
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) || "{}");
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
       state = { ...DEFAULT_STATE, ...stored };
     }
   } catch {}
-  ["favorites", "hidden", "pinned", "recent"].forEach(key => {
+  ["favorites", "hidden", "pinned"].forEach(key => {
     if (!Array.isArray(state[key])) state[key] = [];
     state[key] = [...new Set(state[key].filter(value => typeof value === "string"))];
   });
+  if (!Array.isArray(state.recent)) state.recent = [];
+  state.recent = state.recent.map(entry => typeof entry === "string"
+    ? { id: entry, at: 0 }
+    : entry && typeof entry.id === "string" ? { id: entry.id, at: Number(entry.at) || 0 } : null
+  ).filter(Boolean);
   if (state.theme !== "light" && state.theme !== "dark") state.theme = "dark";
   let category = "All", current = null, activeCleanup = null;
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // IndexedDB keeps notes and tasks in a larger, durable same-device store.
+  // localStorage remains a synchronous backup and migrates data from older versions.
+  function openUserDatabase() {
+    if (!('indexedDB' in window)) return Promise.resolve(null);
+    if (!userDatabasePromise) userDatabasePromise = new Promise(resolve => {
+      let request;
+      try { request = indexedDB.open('multi-tools-user-data', 1); } catch { resolve(null); return; }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('items')) db.createObjectStore('items');
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = request.onblocked = () => resolve(null);
+    });
+    return userDatabasePromise;
+  }
+  function readDatabaseValue(key) {
+    return openUserDatabase().then(db => new Promise(resolve => {
+      if (!db) { resolve(undefined); return; }
+      try {
+        const request = db.transaction('items', 'readonly').objectStore('items').get(key);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(undefined);
+      } catch { resolve(undefined); }
+    }));
+  }
+  async function loadUserData(key, legacyKey, fallback) {
+    const stored = await readDatabaseValue(key);
+    if (stored !== undefined) return stored;
+    let legacy = fallback;
+    try { const raw = localStorage.getItem(legacyKey); if (raw !== null) legacy = key === 'tasks' ? JSON.parse(raw) : raw; } catch {}
+    if (legacy !== fallback) saveUserData(key, legacy, legacyKey);
+    return legacy;
+  }
+  function saveUserData(key, value, legacyKey) {
+    try { localStorage.setItem(legacyKey || (key === 'notes' ? 'mt-note' : 'mt-tasks'), key === 'tasks' ? JSON.stringify(value) : String(value)); } catch {}
+    return openUserDatabase().then(db => new Promise(resolve => {
+      if (!db) { resolve(false); return; }
+      try {
+        const tx = db.transaction('items', 'readwrite');
+        tx.objectStore('items').put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = tx.onabort = () => resolve(false);
+      } catch { resolve(false); }
+    }));
+  }
+  function removeUserData(key, legacyKey) {
+    try { localStorage.removeItem(legacyKey); } catch {}
+    return openUserDatabase().then(db => new Promise(resolve => {
+      if (!db) { resolve(false); return; }
+      try { const tx = db.transaction('items', 'readwrite'); tx.objectStore('items').delete(key); tx.oncomplete = () => resolve(true); tx.onerror = tx.onabort = () => resolve(false); }
+      catch { resolve(false); }
+    }));
+  }
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => false);
+  }
+
+  function routeState(view, extra = {}) { return { [ROUTE_MARKER]: true, view, ...extra }; }
+  function pushRoute(view, extra = {}, replace = false) {
+    const next = routeState(view, extra);
+    try { history[replace ? 'replaceState' : 'pushState'](next, '', location.pathname + location.search); } catch {}
+  }
+  function goBackInApp() {
+    if (history.state && history.state[ROUTE_MARKER] && history.length > 1) history.back();
+    else { pushRoute('home', {}, true); search.value = ''; home(); }
+  }
   const applyTheme = () => {
     document.documentElement.dataset.theme = state.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -289,14 +366,15 @@
     }
   }
 
-  function card(t) {
+  function card(t, openedAt = null) {
     const favorite = state.favorites.includes(t.id);
-    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><span class="card-open">Open <span aria-hidden="true">↗</span></span></article>`;
+    const when = openedAt !== null ? `<span class="card-history-time">${openedAt ? esc(new Date(openedAt).toLocaleString()) : "Previously opened"}</span>` : "";
+    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>${when}<span class="card-open">Open <span aria-hidden="true">↗</span></span></article>`;
   }
 
   function section(title, items, subtitle = "") {
     if (!items.length) return "";
-    return `<section class="section"><div class="section-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p class="section-subtitle">${esc(subtitle)}</p>` : ""}</div><span class="section-count">${items.length}</span></div><div class="grid">${items.map(card).join("")}</div></section>`;
+    return `<section class="section"><div class="section-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p class="section-subtitle">${esc(subtitle)}</p>` : ""}</div><span class="section-count">${items.length}</span></div><div class="grid">${items.map(item => card(item)).join("")}</div></section>`;
   }
 
   const RANDOM_SUGGESTIONS = [
@@ -320,8 +398,45 @@
     host.innerHTML = `<span class="suggestion-label">Try:</span>${pool.slice(0, 3).map(item => `<button class="suggestion" type="button" data-suggest="${esc(item)}">${esc(item)}</button>`).join("")}`;
   }
 
+  function updateLibraryNav() {
+    const counts = { recent: state.recent.filter(entry => !state.hidden.includes(entry.id)).length, favorites: state.favorites.filter(id => !state.hidden.includes(id)).length, pinned: state.pinned.filter(id => !state.hidden.includes(id)).length };
+    Object.entries(counts).forEach(([key, value]) => { const el = $(`#${key}-count`); if (el) el.textContent = String(value); });
+    document.querySelectorAll('[data-library]').forEach(button => {
+      const active = button.dataset.library === activeLibraryTab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function showLibraryTab(tab, record = true) {
+    if (!['recent', 'favorites', 'pinned'].includes(tab)) return;
+    if (record) pushRoute('library', { tab });
+    document.body.classList.remove('bhasabot-mode');
+    clearCleanup(); current = null; activeLibraryTab = tab; search.value = '';
+    const labels = { recent: 'Recently opened', favorites: 'Favorites', pinned: 'Pinned tools' };
+    const allVisible = TOOLS.filter(t => !state.hidden.includes(t.id));
+    let cards = ''; let emptyTitle = ''; let emptyDescription = '';
+    if (tab === 'recent') {
+      const historyItems = state.recent.map(entry => ({ entry, tool: TOOLS.find(t => t.id === entry.id) })).filter(x => x.tool);
+      cards = historyItems.map(({ entry, tool }) => card(tool, entry.at)).join('');
+      emptyTitle = 'No recently opened tools yet.'; emptyDescription = 'Tools you open will appear here in chronological history.';
+      content.innerHTML = `<div class="tool-browser library-list-view"><div class="browser-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h1 class="library-title">${labels[tab]}</h1></div><span class="inventory-pill"><strong>${historyItems.length}</strong> entries</span></div>${cards ? `<section class="section library-history-section"><div class="grid">${cards}</div></section>` : `<div class="empty"><strong>${emptyTitle}</strong><p>${emptyDescription}</p><button class="btn primary" id="browse-tools">Browse tools</button></div>`}</div>`;
+    } else {
+      const ids = tab === 'favorites' ? state.favorites : state.pinned;
+      const items = ids.map(id => allVisible.find(t => t.id === id)).filter(Boolean);
+      cards = items.map(t => card(t)).join('');
+      emptyTitle = tab === 'favorites' ? 'No favorite tools yet.' : 'No pinned tools yet.';
+      emptyDescription = tab === 'favorites' ? 'Star a tool to keep it in your favorites.' : 'Pin a tool from its workspace to keep it here.';
+      content.innerHTML = `<div class="tool-browser library-list-view"><div class="browser-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h1 class="library-title">${labels[tab]}</h1></div><span class="inventory-pill"><strong>${items.length}</strong> tools</span></div>${cards ? `<section class="section"><div class="grid">${cards}</div></section>` : `<div class="empty"><strong>${emptyTitle}</strong><p>${emptyDescription}</p><button class="btn primary" id="browse-tools">Browse tools</button></div>`}</div>`;
+    }
+    document.title = `${labels[tab]} — Multi-tools`; setNavActive(tab === 'favorites' ? 'favorites' : '');
+    const browse = $('#browse-tools'); if (browse) browse.onclick = () => { pushRoute('home'); home(); };
+    bindCards(); updateLibraryNav();
+  }
+
   function home() {
     clearCleanup();
+    document.body.classList.remove('bhasabot-mode');
     current = null;
     document.title = "Multi-tools — Your everyday toolkit";
     const hero = $("#hero"); if (hero) hero.classList.add("hide");
@@ -333,15 +448,12 @@
       const count = name === "All" ? all.length : all.filter(t => t.category === name).length;
       return `<button class="chip ${name === category ? "active" : ""}" data-cat="${esc(name)}" aria-pressed="${name === category}">${esc(name)}<span class="chip-count">${count}</span></button>`;
     }).join("");
-    const personal = [
-      section("Pinned", all.filter(t => state.pinned.includes(t.id))),
-      section("Favorites", all.filter(t => state.favorites.includes(t.id))),
-      section("Recently opened", all.filter(t => state.recent.includes(t.id)))
-    ].join("");
+    activeLibraryTab = "";
     const visible = all.filter(t => category === "All" || t.category === category);
-    content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">TOOL LIBRARY</span><h1 class="library-title">Browse tools</h1></div><span class="inventory-pill"><strong>${visible.length}</strong> / ${all.length}</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${personal}${section(category === "All" ? "All tools" : `${category} tools`, visible)}</div>`;
+    content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">TOOL LIBRARY</span><h1 class="library-title">Browse tools</h1></div><span class="inventory-pill"><strong>${visible.length}</strong> / ${all.length}</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${section(category === "All" ? "All tools" : `${category} tools`, visible)}</div>`;
     bindCards();
     refreshSuggestions();
+    updateLibraryNav();
   }
 
   function bindCards() {
@@ -362,7 +474,7 @@
       let id = b.dataset.star;
       state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id];
       save();
-      home();
+      if (activeLibraryTab) showLibraryTab(activeLibraryTab, false); else home();
     });
     content.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => {
       category = b.dataset.cat;
@@ -390,13 +502,17 @@
     return `<button class="btn" id="${id}" type="button">Copy output</button>`;
   }
 
-  function openTool(id, params = {}) {
+  function openTool(id, params = {}, options = {}) {
     clearCleanup();
     let t = TOOLS.find(x => x.id === id);
     if (!t) return;
-    current = id;
-    state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 8);
-    save();
+    if (options.recordHistory !== false) {
+      pushRoute('tool', { id, params });
+      state.recent.unshift({ id, at: Date.now() });
+      save(); updateLibraryNav();
+    }
+    current = id; activeLibraryTab = '';
+    document.body.classList.toggle('bhasabot-mode', id === 'bhasabot');
     document.title = `${t.name} — Multi-tools`;
     const hero = $("#hero"); if (hero) hero.classList.add("hide");
     const about = $("#about"); if (about) about.classList.add("hide");
@@ -404,23 +520,46 @@
     const privacyCopy = id === "bhasabot"
       ? "BhasaBot may contact Google Translate, MyMemory and LanguageTool for live translation or grammar checks. Its built-in dictionary and rule-based fallback can work offline."
       : "This tool processes your inputs in this browser. Files and text are not uploaded to a Multi-tools server.";
-    const html = toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p>${esc(privacyCopy)}</p></div>`;
-    content.innerHTML = `<div class="tool-view">${html}</div>`;
-    $("#back").onclick = () => { search.value = ""; home(); };
-    $("#fav-tool").onclick = () => toggle("favorites", id);
-    $("#pin-tool").onclick = () => toggle("pinned", id);
-    $("#hide-tool").onclick = () => { state.hidden = [...state.hidden, id]; save(); home(); };
+    const html = id === 'bhasabot'
+      ? `<div class="bhasabot-fullscreen-view"><div class="bhasabot-fullscreen-bar"><button class="back" id="back" type="button">← Back</button><strong>BhasaBot</strong><span>Bangla ⇄ English</span></div><iframe class="bhasabot-frame" src="./bhasabot.html" title="BhasaBot Bangla and English translator and grammar fixer" loading="eager" referrerpolicy="no-referrer"></iframe></div>`
+      : toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p>${esc(privacyCopy)}</p></div>`;
+    content.innerHTML = id === 'bhasabot' ? html : `<div class="tool-view">${html}</div>`;
+    const backButton = $('#back'); if (backButton) backButton.onclick = goBackInApp;
+    const favButton = $("#fav-tool"); if (favButton) favButton.onclick = () => toggle("favorites", id);
+    const pinButton = $("#pin-tool"); if (pinButton) pinButton.onclick = () => toggle("pinned", id);
+    const hideButton = $("#hide-tool"); if (hideButton) hideButton.onclick = () => { state.hidden = [...state.hidden, id]; save(); pushRoute('home', {}, true); search.value = ''; home(); };
     wire(id);
   }
 
   function toggle(k, id) {
     state[k] = state[k].includes(id) ? state[k].filter(x => x !== id) : [...state[k], id];
     save();
-    openTool(id);
+    openTool(id, {}, { recordHistory: false });
   }
 
   function renderTool(id, p) {
     switch (id) {
+      case "scientific-calculator":
+        return `<div class="scientific-calculator"><div class="scientific-display"><label for="scientific-expression">Expression</label><input id="scientific-expression" class="field" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="sin(30) + sqrt(16)"><output id="scientific-result" aria-live="polite">0</output><p id="scientific-status" class="small">Degrees mode · Use sin, cos, tan, ln, log, sqrt, ^, ! and π</p></div><div class="scientific-mode-row"><label for="scientific-angle">Angle mode</label><select id="scientific-angle" class="field"><option value="deg">Degrees (DEG)</option><option value="rad">Radians (RAD)</option></select><button class="btn" id="scientific-ans" type="button">Ans</button></div><div class="scientific-keys" aria-label="Scientific calculator keys">${[
+          ['2nd','2nd','mode'],['π','pi','key'],['e','e','key'],['C','clear','danger'],['⌫','backspace','danger'],
+          ['sin','sin(','key'],['cos','cos(','key'],['tan','tan(','key'],['(','(','key'],[')',' )','key'],
+          ['sin⁻¹','asin(','key'],['cos⁻¹','acos(','key'],['tan⁻¹','atan(','key'],['√','sqrt(','key'],['x²','^2','key'],
+          ['ln','ln(','key'],['log','log(','key'],['10ˣ','10^(','key'],['xʸ','^','key'],['n!','!','key'],
+          ['7','7','num'],['8','8','num'],['9','9','num'],['÷','/','op'],['%','%','op'],
+          ['4','4','num'],['5','5','num'],['6','6','num'],['×','*','op'],['−','-','op'],
+          ['1','1','num'],['2','2','num'],['3','3','num'],['+','+','op'],['=','=','equals'],
+          ['±','negate','op'],['0','0','num'],['.','.','num'],['exp','exp(','key'],['Ans','ans','key']
+        ].map(([label,value,kind])=>`<button type="button" class="scientific-key ${kind}" data-sci="${esc(value.trim())}">${label}</button>`).join('')}</div></div>`;
+      case "svg-viewer":
+        return `<div class="filedrop"><label for="svg-file">Choose SVG file</label><input id="svg-file" type="file" accept=".svg,image/svg+xml"></div><label for="svg-source">SVG markup</label><textarea id="svg-source" spellcheck="false" placeholder="Paste SVG markup here…"></textarea><div class="row"><button class="btn primary" id="svg-render" type="button">Render SVG</button><button class="btn" id="svg-clear" type="button">Clear</button></div><div id="svg-preview" class="viewer-preview svg-preview" aria-label="SVG preview"><span class="small">Your SVG preview will appear here.</span></div><div class="result" id="svg-info"></div>`;
+      case "html-viewer":
+        return `<div class="filedrop"><label for="html-file">Open an HTML file</label><input id="html-file" type="file" accept=".html,.htm,text/html"></div><label for="html-source">HTML source</label><textarea id="html-source" spellcheck="false" placeholder="Paste HTML code here…"></textarea><div class="row"><button class="btn primary" id="html-preview-btn" type="button">Run safe preview</button><button class="btn" id="html-source-copy" type="button">Copy source</button><button class="btn" id="html-clear" type="button">Clear</button></div><div class="viewer-tabs"><span>Live preview (scripts disabled)</span><span>Sandboxed</span></div><iframe id="html-preview" class="code-preview-frame" title="Sandboxed HTML preview" sandbox=""></iframe><pre class="code-source-view"><code id="html-code-display">HTML source will be shown here.</code></pre><p class="small">Scripts, forms and top-level navigation are disabled in the preview. External resources are blocked.</p>`;
+      case "markdown-viewer":
+        return `<div class="filedrop"><label for="markdown-file">Open a Markdown file</label><input id="markdown-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></div><label for="markdown-source">Markdown source</label><textarea id="markdown-source" spellcheck="false" placeholder="# Your document\n\nWrite or paste Markdown here…"></textarea><div class="row"><button class="btn primary" id="markdown-render" type="button">Render Markdown</button><button class="btn" id="markdown-copy" type="button">Copy source</button><button class="btn" id="markdown-clear" type="button">Clear</button></div><article id="markdown-preview" class="markdown-preview"><p class="small">Formatted Markdown will appear here.</p></article>`;
+      case "json-tree-viewer":
+        return `<label for="json-tree-source">JSON data</label><textarea id="json-tree-source" spellcheck="false" placeholder='{"name":"Alian","tools":["calculator","viewer"]}'></textarea><div class="row"><button class="btn primary" id="json-tree-render" type="button">Build JSON tree</button><button class="btn" id="json-tree-clear" type="button">Clear</button></div><div id="json-tree-output" class="json-tree-output"></div>`;
+      case "text-inspector":
+        return `<label for="text-inspector-source">Text to inspect</label><textarea id="text-inspector-source" placeholder="Paste text here…"></textarea><div id="text-inspector-output" class="result">Enter text to see its details.</div>`;
       case "calculator":
         return `<label>Expression (parentheses and basic operators)</label><input class="field" id="expr" value="${esc(p.expr || "")}" placeholder="e.g. (12+8)*3"><div class="row"><button class="btn primary" id="calc">Calculate</button>${copyBtn()}</div><div class="result" id="out"></div><p class="small">Evaluated safely with a local arithmetic parser. No eval or code execution.</p>`;
       case "percentage":
@@ -457,9 +596,9 @@
       case "timestamp":
         return field("num", "Unix timestamp (seconds)", "") + field("date", "Date/time", "", "datetime-local") + `<div class="row"><button class="btn primary" id="to-date">Timestamp → Date</button><button class="btn" id="to-ts">Date → Timestamp</button><button class="btn" id="now-ts">Current time</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "notes":
-        return textArea("text", "Your note") + `<div class="row"><button class="btn primary" id="save-note">Save locally</button><button class="btn" id="clear-note">Clear</button></div><div class="result" id="out"></div>`;
+        return textArea("text", "Your note", "Your notes auto-save as you type…") + `<div class="row"><button class="btn primary" id="save-note">Save now</button><button class="btn" id="clear-note">Clear note</button></div><div class="result" id="out">Loading your saved note…</div><p class="small">Saved on this device using browser storage. Export a backup before clearing browser data or changing devices.</p>`;
       case "todo":
-        return field("task", "Task") + `<div class="row"><button class="btn primary" id="add">Add task</button></div><div id="out" style="margin-top:12px"></div>`;
+        return field("task", "New task", "Write a task and press Add") + `<div class="row"><button class="btn primary" id="add">Add task</button></div><div id="out" style="margin-top:12px"></div><p class="small">Tasks auto-save on this device. Export a backup before clearing browser data or changing devices.</p>`;
       case "pomodoro":
         return `<h3 id="clock" style="font-size:2.4rem;margin:10px 0">25:00</h3><div class="row"><button class="btn primary" id="start">Start</button><button class="btn" id="pause">Pause</button><button class="btn" id="reset">Reset</button></div><div class="small" style="margin-top:10px">Simple 25-minute focus timer.</div>`;
       case "lorem":
@@ -570,7 +709,7 @@
     }
     if (id === "data-url-image") return `${textArea("extra-text", "Image data URL", "data:image/png;base64,…") }<div class="row"><button class="btn primary" id="extra-run">Decode and download image</button></div><div class="result" id="out"></div>`;
     if (id === "file-hash") return `<div class="filedrop"><input id="extra-file" type="file"><p class="small">The file is read locally and only its SHA-256 digest is displayed.</p></div><div class="row"><button class="btn primary" id="extra-run">Generate SHA-256</button></div><div class="result" id="out"></div>`;
-    if (id === "user-agent" || id === "browser-support") return `<p class="small">This reads browser feature information from the current device. No data is uploaded.</p><div class="row"><button class="btn primary" id="extra-run">${id === "user-agent" ? "Show user agent" : "Check browser capabilities"}</button></div><div class="result" id="out"></div>`;
+    if (id === "user-agent" || id === "browser-support") return `<p class="small">Inspect browser, operating system, device and screen capabilities available to this page. Nothing is uploaded.</p><div class="row"><button class="btn primary" id="extra-run">${id === "user-agent" ? "Refresh device report" : "Check browser capabilities"}</button></div><div class="result user-agent-result" id="out">Tap refresh to read this device.</div>`;
     if (id === "mime-lookup" || id === "file-size") {
       return `${(EXTRA_FIELDS[id] || []).map(extraFieldMarkup).join("")}<div class="row"><button class="btn primary" id="extra-run">${id === "mime-lookup" ? "Find MIME type" : "Convert size"}</button></div><div class="result" id="out"></div>`;
     }
@@ -760,7 +899,26 @@
         if(id==="palette-image"){
           if(!selectedImage)throw new Error("Choose an image first.");const c=document.createElement("canvas");c.width=64;c.height=64;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(selectedImage,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,map=new Map();for(let i=0;i<data.length;i+=16){if(data[i+3]<100)continue;const rgb=[data[i],data[i+1],data[i+2]].map(n=>Math.round(n/32)*32);const hex="#"+rgb.map(n=>Math.min(255,n).toString(16).padStart(2,"0")).join("");map.set(hex,(map.get(hex)||0)+1)}out.textContent=[...map].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([hex,n])=>`${hex}  ·  ${n} sampled pixels`).join("\n");return;
         }
-        if(id==="user-agent"){out.textContent=`User agent:\n${navigator.userAgent}\n\nPlatform: ${navigator.platform||"Not exposed"}\nLanguage: ${navigator.language||"Unknown"}\nOnline: ${navigator.onLine?"Yes":"No"}`;return;}
+        if(id==="user-agent"){
+          let hints={};
+          try { if(navigator.userAgentData?.getHighEntropyValues) hints=await navigator.userAgentData.getHighEntropyValues(["platformVersion","architecture","model","bitness","fullVersionList","wow64"]); } catch {}
+          const ua=navigator.userAgent||"Not exposed";
+          const brands=(hints.fullVersionList||navigator.userAgentData?.brands||[]).filter(x=>!String(x.brand).includes("Not A Brand")).map(x=>`${x.brand} ${x.version}`).join(", ");
+          const mobile=typeof navigator.userAgentData?.mobile==="boolean"?navigator.userAgentData.mobile:/Android|iPhone|iPod|Mobile|Windows Phone/i.test(ua);
+          const tablet=/iPad|Tablet/i.test(ua)||(!mobile&&navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)>=600);
+          const browser=brands||((ua.match(/(Edg|Chrome|CriOS|Firefox|FxiOS|Version|SamsungBrowser)\/([\d.]+)/)||[]).slice(1).join(" "))||"Could not identify";
+          const os=navigator.userAgentData?.platform||(/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Windows/i.test(ua)?"Windows":/Mac OS X/i.test(ua)?"macOS":/Linux/i.test(ua)?"Linux":navigator.platform||"Unknown");
+          const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+          const rows=[
+            ["Device type",tablet?"Tablet":mobile?"Mobile phone":"Desktop / other"], ["Device model",hints.model||"Not exposed by browser"], ["Operating system",`${os}${hints.platformVersion?" "+hints.platformVersion:""}`],
+            ["Browser",browser], ["Browser engine",/AppleWebKit/i.test(ua)?"WebKit / Blink family":/Gecko\//i.test(ua)?"Gecko":"Not identified"], ["Mobile browser hint",navigator.userAgentData?.mobile===undefined?"Not available":String(navigator.userAgentData.mobile)],
+            ["Platform",navigator.platform||"Not exposed"], ["Touch points",String(navigator.maxTouchPoints||0)], ["Viewport",`${innerWidth} × ${innerHeight} CSS px`], ["Screen",`${screen.width} × ${screen.height} px`],
+            ["Pixel ratio",String(devicePixelRatio||1)], ["Orientation",screen.orientation?.type||"Not exposed"], ["Language",navigator.language||"Unknown"], ["Languages",(navigator.languages||[]).join(", ")||"Unknown"],
+            ["Timezone",Intl.DateTimeFormat().resolvedOptions().timeZone||"Unknown"], ["Online",navigator.onLine?"Yes":"No"], ["Connection",connection?[connection.effectiveType||"Unknown",connection.downlink?connection.downlink+" Mbps":null,connection.saveData?"Data saver":""].filter(Boolean).join(" · "):"Not exposed"],
+            ["Logical CPU cores",navigator.hardwareConcurrency?String(navigator.hardwareConcurrency):"Not exposed"], ["Device memory",navigator.deviceMemory?`${navigator.deviceMemory} GB approx.`:"Not exposed"], ["Architecture",hints.architecture||"Not exposed"], ["Bitness",hints.bitness||"Not exposed"]
+          ];
+          out.innerHTML=`<div class="ua-report-grid">${rows.map(([k,v])=>`<div class="ua-report-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join("")}</div><details class="ua-raw"><summary>Full user-agent string</summary><code>${esc(ua)}</code></details><p class="small">Some browsers deliberately hide model, OS version and hardware details. “Not exposed” means the browser did not provide that information.</p>`;return;
+        }
         if(id==="browser-support"){
           const checks={"Canvas":"canvas" in document.createElement("canvas"),"Web Crypto":"crypto" in window&&!!crypto.subtle,"Local storage":(()=>{try{localStorage.setItem("__mt_test","1");localStorage.removeItem("__mt_test");return true}catch{return false}})(),"IndexedDB":"indexedDB" in window,"Service workers":"serviceWorker" in navigator,"WebP export":(()=>{try{return document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp")}catch{return false}})(),"Clipboard API":"clipboard" in navigator,"File API":"File" in window,"OffscreenCanvas":"OffscreenCanvas" in window};out.textContent=Object.entries(checks).map(([k,b])=>`${b?"✓":"✕"} ${k}: ${b?"Supported":"Not supported"}`).join("\n");return;
         }
@@ -1068,32 +1226,43 @@
     }
 
     if (id === "notes") {
-      try { $("#text").value = localStorage.getItem("mt-note") || ""; } catch {}
-      $("#save-note").onclick = () => {
-        try { localStorage.setItem("mt-note", $("#text").value); out.textContent = "Saved on this device."; }
-        catch { out.textContent = "Unable to save."; }
+      const noteInput = $("#text"); let noteLoaded = false;
+      loadUserData("notes", "mt-note", "").then(value => {
+        if (!noteLoaded && noteInput) noteInput.value = typeof value === "string" ? value : "";
+        noteLoaded = true; if (out) out.textContent = "Saved locally · automatic saving is on.";
+      });
+      const persistNote = () => {
+        noteLoaded = true; saveUserData("notes", noteInput.value, "mt-note");
+        out.textContent = "Saving locally…";
+        Promise.resolve().then(() => { if (document.contains(noteInput)) out.textContent = "Auto-saved on this device."; });
       };
-      $("#clear-note").onclick = () => {
-        $("#text").value = "";
-        try { localStorage.removeItem("mt-note"); out.textContent = "Cleared."; } catch {}
-      };
+      noteInput.oninput = persistNote;
+      noteInput.onblur = persistNote;
+      $("#save-note").onclick = persistNote;
+      $("#clear-note").onclick = () => { noteInput.value = ""; removeUserData("notes", "mt-note").then(() => { if (out) out.textContent = "Note cleared from this device."; }); };
     }
 
     if (id === "todo") {
-      let tasks = [];
-      try { tasks = JSON.parse(localStorage.getItem("mt-tasks") || "[]"); } catch {}
+      let tasks = []; let touched = false;
+      try { const raw = localStorage.getItem("mt-tasks"); if (raw) tasks = JSON.parse(raw); } catch {}
+      if (!Array.isArray(tasks)) tasks = [];
+      tasks = tasks.filter(t => t && typeof t.text === "string").map(t => ({ text: t.text, done: !!t.done }));
       function draw() {
         out.innerHTML = tasks.length
-          ? tasks.map((t, i) => `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><label style="margin:0;color:var(--text);text-decoration:${t.done ? "line-through" : "none"}"><input type="checkbox" data-done="${i}" ${t.done ? "checked" : ""}> ${esc(t.text)}</label><button data-del="${i}" class="btn" style="padding:4px 9px">Remove</button></div>`).join("")
+          ? tasks.map((t, i) => `<div class="task-row"><label class="task-label" style="text-decoration:${t.done ? "line-through" : "none"}"><input type="checkbox" data-done="${i}" ${t.done ? "checked" : ""}> ${esc(t.text)}</label><button data-del="${i}" class="btn task-remove" type="button">Remove</button></div>`).join("")
           : `<p class="small">No tasks yet.</p>`;
-        out.querySelectorAll("[data-done]").forEach(x => x.onchange = () => { tasks[x.dataset.done].done = x.checked; persist(); });
-        out.querySelectorAll("[data-del]").forEach(x => x.onclick = () => { tasks.splice(x.dataset.del, 1); persist(); });
+        out.querySelectorAll("[data-done]").forEach(x => x.onchange = () => { tasks[Number(x.dataset.done)].done = x.checked; persist(); });
+        out.querySelectorAll("[data-del]").forEach(x => x.onclick = () => { tasks.splice(Number(x.dataset.del), 1); persist(); });
       }
-      function persist() { localStorage.setItem("mt-tasks", JSON.stringify(tasks)); draw(); }
+      function persist() { touched = true; saveUserData("tasks", tasks, "mt-tasks"); draw(); }
+      loadUserData("tasks", "mt-tasks", tasks).then(saved => {
+        if (!touched && Array.isArray(saved)) { tasks = saved.filter(t => t && typeof t.text === "string").map(t => ({ text: t.text, done: !!t.done })); draw(); }
+      });
       $("#add").onclick = () => {
         let v = $("#task").value.trim();
         if (v) { tasks.push({ text: v, done: false }); $("#task").value = ""; persist(); }
       };
+      $("#task").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); $("#add").click(); } });
       draw();
     }
 
@@ -1440,7 +1609,139 @@
         out.textContent = `Winner: ${pick}`;
       };
     }
+    if (wireAdvancedTool(id)) return;
     wireExtraTool(id);
+  }
+
+  function wireAdvancedTool(id) {
+    if (id === 'scientific-calculator') {
+      const input = $('#scientific-expression'), result = $('#scientific-result'), status = $('#scientific-status'), angle = $('#scientific-angle');
+      let ans = 0, second = false;
+      const format = n => Number.isInteger(n) ? String(n) : Number(n.toPrecision(12)).toString();
+      const insert = value => {
+        const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
+        input.setRangeText(value, start, end, 'end'); input.focus();
+      };
+      const evaluate = () => {
+        try { const value = evaluateScientific(input.value, angle.value, ans); ans = value; result.textContent = format(value); status.textContent = `${angle.value.toUpperCase()} mode · Ans = ${format(ans)}`; return value; }
+        catch (error) { status.textContent = error.message; return null; }
+      };
+      document.querySelectorAll('[data-sci]').forEach(button => button.onclick = () => {
+        const key = button.dataset.sci;
+        if (key === 'clear') { input.value = ''; result.textContent = '0'; status.textContent = `${angle.value.toUpperCase()} mode`; input.focus(); return; }
+        if (key === 'backspace') { const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length; if(start!==end)input.setRangeText('',start,end,'end'); else if(start>0)input.setRangeText('',start-1,start,'end');input.focus();return; }
+        if (key === 'equals') { evaluate(); return; }
+        if (key === 'mode') { second = !second; button.classList.toggle('active',second); document.querySelectorAll('[data-sci]').forEach(b=>{if(b.dataset.sci==='sin(')b.textContent=second?'sin⁻¹':'sin'; if(b.dataset.sci==='cos(')b.textContent=second?'cos⁻¹':'cos'; if(b.dataset.sci==='tan(')b.textContent=second?'tan⁻¹':'tan';}); return; }
+        if (key === 'negate') { const a=input.value; input.value=a.startsWith('-')?a.slice(1):a?`-(${a})`: '-'; input.focus(); return; }
+        if (key === 'ans') { insert(String(ans)); return; }
+        if (second && ['sin(','cos(','tan('].includes(key)) { insert(({ 'sin(': 'asin(', 'cos(': 'acos(', 'tan(': 'atan(' })[key]); return; }
+        insert(key);
+      });
+      $('#scientific-ans').onclick = () => insert(String(ans));
+      input.addEventListener('keydown', event => { if(event.key==='Enter'){event.preventDefault();evaluate();} else if(event.key==='Escape'){input.value='';result.textContent='0';status.textContent=`${angle.value.toUpperCase()} mode`;} });
+      angle.onchange = () => { status.textContent = `${angle.value.toUpperCase()} mode`; };
+      return true;
+    }
+
+    if (id === 'svg-viewer') {
+      const source=$('#svg-source'), preview=$('#svg-preview'), info=$('#svg-info'); let currentUrl='';
+      const render=()=>{
+        try {
+          const parser=new DOMParser(), doc=parser.parseFromString(source.value,'image/svg+xml');
+          if(doc.querySelector('parsererror')) throw new Error('The SVG markup is not valid XML.');
+          const root=doc.documentElement; if(!root||root.localName.toLowerCase()!=='svg') throw new Error('The document must have an <svg> root element.');
+          root.querySelectorAll('script,foreignObject,iframe,object,embed,audio,video,link').forEach(node=>node.remove());
+          [root,...root.querySelectorAll('*')].forEach(node=>{
+            [...node.attributes].forEach(attr=>{const name=attr.name.toLowerCase(),value=attr.value.trim(); if(name.startsWith('on'))node.removeAttribute(attr.name); else if(['href','xlink:href'].includes(name)&&value&&!value.startsWith('#')&&!/^data:image\/(png|jpeg|gif|webp);base64,/i.test(value))node.removeAttribute(attr.name); else if((name==='style'||name==='filter'||name==='fill'||name==='stroke')&&/url\s*\(\s*['"]?(?!#)/i.test(value))node.removeAttribute(attr.name);});
+          });
+          doc.querySelectorAll('style').forEach(style=>{if(/@import|url\s*\(\s*['"]?(?!#)/i.test(style.textContent))style.remove();});
+          const serialized=new XMLSerializer().serializeToString(doc), blob=new Blob([serialized],{type:'image/svg+xml'});
+          if(currentUrl)URL.revokeObjectURL(currentUrl); currentUrl=URL.createObjectURL(blob);
+          preview.innerHTML=''; const img=document.createElement('img');img.src=currentUrl;img.alt='Rendered SVG image';img.className='svg-view-image';preview.appendChild(img);
+          const vb=root.getAttribute('viewBox')||'Not specified'; info.textContent=`Valid SVG · viewBox: ${vb} · ${root.querySelectorAll('*').length+1} elements`;
+        } catch(error){preview.innerHTML='<span class="small">SVG preview unavailable.</span>';info.textContent=error.message;}
+      };
+      $('#svg-render').onclick=render; $('#svg-clear').onclick=()=>{source.value='';preview.innerHTML='<span class="small">Your SVG preview will appear here.</span>';info.textContent='';if(currentUrl)URL.revokeObjectURL(currentUrl);};
+      $('#svg-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();render();}catch{info.textContent='Could not read this SVG file.';}};
+      return true;
+    }
+
+    if (id === 'html-viewer') {
+      const source=$('#html-source'), display=$('#html-code-display'), frame=$('#html-preview');
+      const update=()=>{display.textContent=source.value||'HTML source will be shown here.';const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:;">`;frame.srcdoc=`<!doctype html>${policy}${source.value}`;};
+      $('#html-preview-btn').onclick=update; source.oninput=()=>{display.textContent=source.value;};
+      $('#html-source-copy').onclick=()=>navigator.clipboard?.writeText(source.value).catch(()=>{});
+      $('#html-clear').onclick=()=>{source.value='';display.textContent='HTML source will be shown here.';frame.srcdoc='';};
+      $('#html-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();update();}catch{display.textContent='Could not read this HTML file.';}};
+      return true;
+    }
+
+    if (id === 'markdown-viewer') {
+      const source=$('#markdown-source'), preview=$('#markdown-preview');
+      const render=()=>{preview.innerHTML=renderMarkdownSafe(source.value);};
+      $('#markdown-render').onclick=render; source.oninput=render;
+      $('#markdown-copy').onclick=()=>navigator.clipboard?.writeText(source.value).catch(()=>{});
+      $('#markdown-clear').onclick=()=>{source.value='';render();};
+      $('#markdown-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();render();}catch{preview.textContent='Could not read this Markdown file.';}};
+      return true;
+    }
+
+    if (id === 'json-tree-viewer') {
+      const source=$('#json-tree-source'), host=$('#json-tree-output');
+      const build=(value,key='root',depth=0)=>{
+        const type=value===null?'null':Array.isArray(value)?`Array(${value.length})`:typeof value==='object'?`Object(${Object.keys(value).length})`:typeof value;
+        const wrapper=document.createElement('details'); wrapper.className='json-tree-node'; wrapper.open=depth<2;
+        const summary=document.createElement('summary'); summary.textContent=`${key}  ·  ${type}`; wrapper.appendChild(summary);
+        if(value!==null&&typeof value==='object'&&depth<18){Object.entries(value).slice(0,200).forEach(([childKey,child])=>wrapper.appendChild(build(child,childKey,depth+1)));if(Object.keys(value).length>200){const more=document.createElement('code');more.textContent='… additional entries omitted';wrapper.appendChild(more);}}
+        else {const leaf=document.createElement('code');leaf.textContent=depth>=18&&value&&typeof value==='object'?'[Nested depth limit]':JSON.stringify(value);wrapper.appendChild(leaf);}
+        return wrapper;
+      };
+      $('#json-tree-render').onclick=()=>{try{const data=JSON.parse(source.value);host.innerHTML='';host.appendChild(build(data));}catch(error){host.textContent=`Invalid JSON: ${error.message}`;}};
+      $('#json-tree-clear').onclick=()=>{source.value='';host.textContent='';};return true;
+    }
+
+    if (id === 'text-inspector') {
+      const source=$('#text-inspector-source'), host=$('#text-inspector-output');
+      const update=()=>{const value=source.value,lines=value?value.split(/\r\n|\r|\n/).length:0,words=(value.match(/[\p{L}\p{N}]+/gu)||[]).length,spaces=(value.match(/\s/g)||[]).length,nonAscii=[...value].filter(ch=>ch.codePointAt(0)>127).length,bytes=new TextEncoder().encode(value).length;const eol=value.includes('\r\n')?'CRLF':value.includes('\r')?'CR':value.includes('\n')?'LF':'None';host.textContent=`Characters: ${[...value].length}\nUTF-16 code units: ${value.length}\nUTF-8 bytes: ${bytes}\nWords: ${words}\nLines: ${lines}\nWhitespace characters: ${spaces}\nNon-ASCII characters: ${nonAscii}\nLine ending: ${eol}`;};
+      source.oninput=update;return true;
+    }
+    return false;
+  }
+
+  function evaluateScientific(expression, mode, ans) {
+    const source=String(expression||'').trim().replace(/π/g,'pi').replace(/×/g,'*').replace(/÷/g,'/');
+    if(!source)throw new Error('Enter a mathematical expression.'); if(source.length>400)throw new Error('Expression is too long.');
+    const tokens=[];let i=0;
+    while(i<source.length){const ch=source[i];if(/\s/.test(ch)){i++;continue;}
+      if(/[0-9.]/.test(ch)){let m=source.slice(i).match(/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i);if(!m)throw new Error('Invalid number.');tokens.push({type:'number',value:Number(m[0])});i+=m[0].length;continue;}
+      if(/[a-z]/i.test(ch)){const m=source.slice(i).match(/^[a-z]+/i)[0].toLowerCase();tokens.push({type:'name',value:m});i+=m.length;continue;}
+      if('+-*/^%!,()'.includes(ch)){tokens.push({type:'op',value:ch});i++;continue;}throw new Error(`Unsupported character: ${ch}`);
+    }
+    let pos=0;const peek=()=>tokens[pos],take=()=>tokens[pos++],rad=x=>mode==='deg'?x*Math.PI/180:x,unrad=x=>mode==='deg'?x*180/Math.PI:x;
+    const funcs={sin:x=>Math.sin(rad(x)),cos:x=>Math.cos(rad(x)),tan:x=>{const v=Math.tan(rad(x));if(!Number.isFinite(v))throw new Error('Undefined tangent.');return v;},asin:x=>unrad(Math.asin(x)),acos:x=>unrad(Math.acos(x)),atan:x=>unrad(Math.atan(x)),sqrt:x=>Math.sqrt(x),cbrt:x=>Math.cbrt(x),abs:x=>Math.abs(x),ln:x=>Math.log(x),log:x=>Math.log10(x),log10:x=>Math.log10(x),exp:x=>Math.exp(x),floor:x=>Math.floor(x),ceil:x=>Math.ceil(x),round:x=>Math.round(x)};
+    function parseExpression(){let v=term();while(peek()&&['+','-'].includes(peek().value)){const op=take().value,r=term();v=op==='+'?v+r:v-r;}return v;}
+    function term(){let v=unary();while(peek()){if(['*','/'].includes(peek().value)){const op=take().value,r=unary();if(op==='/'&&r===0)throw new Error('Division by zero.');v=op==='*'?v*r:v/r;}else if(peek().value==='('||(peek().type==='name'&&peek().value!=='') ){v*=unary();}else break;}return v;}
+    function unary(){if(peek()&&['+','-'].includes(peek().value)){const op=take().value,v=unary();return op==='-'?-v:v;}return power();}
+    function power(){let v=postfix();if(peek()&&peek().value==='^'){take();v=Math.pow(v,unary());}return v;}
+    function postfix(){let v=primary();while(peek()&&['!','%'].includes(peek().value)){const op=take().value;if(op==='!'){if(!Number.isInteger(v)||v<0||v>170)throw new Error('Factorial requires a whole number from 0 to 170.');let n=1;for(let k=2;k<=v;k++)n*=k;v=n;}else v/=100;}return v;}
+    function primary(){const t=peek();if(!t)throw new Error('Incomplete expression.');if(t.type==='number'){take();return t.value;}if(t.value==='('){take();const v=parseExpression();if(!peek()||take().value!==')')throw new Error('Missing closing parenthesis.');return v;}
+      if(t.type==='name'){take();if(t.value==='pi')return Math.PI;if(t.value==='e')return Math.E;if(t.value==='ans')return ans;if(!funcs[t.value])throw new Error(`Unknown function or constant: ${t.value}`);if(!peek()||take().value!=='(')throw new Error(`Use ${t.value}(value).`);const arg=parseExpression();if(!peek()||take().value!==')')throw new Error('Missing closing parenthesis.');return funcs[t.value](arg);}throw new Error(`Unexpected token: ${t.value}`);}
+    const value=parseExpression();if(pos<tokens.length)throw new Error(`Unexpected token: ${tokens[pos].value}`);if(!Number.isFinite(value))throw new Error('Result is undefined or outside the supported range.');return Number(value.toPrecision(13));
+  }
+
+  function renderMarkdownSafe(source) {
+    const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let html='',paragraph=[],list=null,code=false,codeLines=[];
+    const inline=text=>{let x=esc(text);x=x.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/~~(.+?)~~/g,'<del>$1</del>');x=x.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);return x;};
+    const flushParagraph=()=>{if(paragraph.length){html+=`<p>${paragraph.map(inline).join('<br>')}</p>`;paragraph=[];}};
+    const closeList=()=>{if(list){html+=`</${list}>`;list=null;}};
+    for(const line of lines){if(/^\s*```/.test(line)){flushParagraph();closeList();if(!code){code=true;codeLines=[];}else{html+=`<pre><code>${esc(codeLines.join('\n'))}</code></pre>`;code=false;}continue;}if(code){codeLines.push(line);continue;}
+      const heading=line.match(/^(#{1,6})\s+(.+)$/);if(heading){flushParagraph();closeList();const n=heading[1].length;html+=`<h${n}>${inline(heading[2])}</h${n}>`;continue;}
+      const bullet=line.match(/^\s*[-*+]\s+(.+)$/),ordered=line.match(/^\s*\d+[.)]\s+(.+)$/);if(bullet||ordered){flushParagraph();const tag=bullet?'ul':'ol';if(list!==tag){closeList();html+=`<${tag}>`;list=tag;}html+=`<li>${inline((bullet||ordered)[1])}</li>`;continue;}
+      if(/^\s*>/.test(line)){flushParagraph();closeList();html+=`<blockquote>${inline(line.replace(/^\s*>\s?/,''))}</blockquote>`;continue;}
+      if(/^\s*(---+|\*\*\*|___)\s*$/.test(line)){flushParagraph();closeList();html+='<hr>';continue;}
+      if(!line.trim()){flushParagraph();closeList();continue;}paragraph.push(line);
+    }
+    if(code)html+=`<pre><code>${esc(codeLines.join('\n'))}</code></pre>`;flushParagraph();closeList();return html||'<p class="small">Nothing to preview yet.</p>';
   }
 
   // Search correction vocabulary is adapted from the supplied BhasaBot local typo rules.
@@ -1512,16 +1813,19 @@
     return TOOLS.map(t=>({t,score:scoreTool(t,q)})).filter(x=>x.score>0&&!state.hidden.includes(x.t.id)).sort((a,b)=>b.score-a.score||a.t.name.localeCompare(b.t.name));
   }
   let lastSearchMatches=[];
-  function searchResults(q) {
-    const query=q.trim();if(!query){home();return}
-    clearCleanup();current=null;
+  function searchResults(q, record = true) {
+    const query=q.trim();
+    if(!query){activeLibraryTab="";pushRoute('home',{},true);home();return}
+    document.body.classList.remove('bhasabot-mode');
+    clearCleanup();current=null;activeLibraryTab="";
+    if(record)pushRoute('search',{query},true);
     const hero=$("#hero");if(hero)hero.classList.add("hide");
     const about=$("#about");if(about)about.classList.add("hide");
     setNavActive("home");
     lastSearchMatches=match(query);
     const found=lastSearchMatches.map(x=>x.t);
     content.innerHTML=`<div class="tool-browser search-browser"><div class="browser-heading"><div><span class="eyebrow">SEARCH RESULTS</span><h2>Matching tools</h2><p class="search-result-caption">${found.length} result${found.length===1?"":"s"} for “${esc(query)}”. Search checks names, descriptions, related tasks and common typing mistakes.</p></div></div>${section("Best matches",found)||`<div class="empty"><strong>No matching tools found.</strong><p>Try describing the task in different words, or search in Bangla or English.</p></div>`}</div>`;
-    bindCards();
+    bindCards();updateLibraryNav();
   }
   search.oninput = () => searchResults(search.value);
   search.onkeydown = event => {
@@ -1532,27 +1836,18 @@
       else openTool(t.id);
     }
   };
-  $("#clear-search").onclick = () => { search.value="";home();search.focus(); };
+  $("#clear-search").onclick = () => { search.value="";pushRoute('home',{},true);home();search.focus(); };
   document.addEventListener("click",event=>{
     const suggestion=event.target.closest("[data-suggest]");if(!suggestion)return;
     search.value=suggestion.dataset.suggest;search.dispatchEvent(new Event("input",{bubbles:true}));search.focus();
   });
-  document.querySelectorAll("[data-home]").forEach(button=>button.onclick=()=>{search.value="";category="All";home();});
+  document.querySelectorAll("[data-home]").forEach(button=>button.onclick=event=>{event.preventDefault();search.value="";category="All";pushRoute('home');home();});
+  document.querySelectorAll('[data-library]').forEach(button=>button.onclick=()=>showLibraryTab(button.dataset.library));
+  $("#favorites-nav").onclick = () => showLibraryTab('favorites');
 
-  $("#favorites-nav").onclick = () => {
-    search.value = "";
-    clearCleanup();
-    current = null;
-    document.title = "Favorites — Multi-tools";
-    const hero = $("#hero"); if (hero) hero.classList.add("hide");
-    const about = $("#about"); if (about) about.classList.add("hide");
-    setNavActive("favorites");
-    content.innerHTML = `<div class="tool-browser">${section("Your favorites", TOOLS.filter(t => state.favorites.includes(t.id) && !state.hidden.includes(t.id)), "The tools you have starred") || `<div class="empty"><strong>No favorites yet.</strong><p>Open any tool and tap the star to keep it close at hand.</p><button class="btn primary" id="browse-tools">Browse tools</button></div>`}</div>`;
-    const browse = $("#browse-tools");
-    if (browse) browse.onclick = () => { search.value = ""; home(); };
-    bindCards();
-  };
   $("#settings-nav").onclick = () => {
+    if (!restoringRoute) pushRoute('settings');
+    document.body.classList.remove('bhasabot-mode');
     search.value = "";
     clearCleanup();
     current = null;
@@ -1564,7 +1859,7 @@
     content.innerHTML = `<div class="settings-view"><div class="settings-heading"><span class="eyebrow">PREFERENCES</span><h2>Make it yours</h2><p>Simple controls for this browser and this device.</p></div><div class="settings-grid"><section class="panel settings-card"><div class="settings-icon">◐</div><h3>Appearance</h3><p>Choose a background theme. The website accent stays green.</p><div class="row"><button class="btn ${state.theme === "dark" ? "primary" : ""}" id="theme-dark" aria-pressed="${state.theme === "dark"}">Dark</button><button class="btn ${state.theme === "light" ? "primary" : ""}" id="theme-light" aria-pressed="${state.theme === "light"}">Light</button></div></section><section class="panel settings-card"><div class="settings-icon">⌑</div><h3>Hidden tools</h3><p>${hiddenCount ? `${hiddenCount} tool${hiddenCount === 1 ? " is" : "s are"} currently hidden from your dashboard.` : "You have not hidden any tools."}</p><button class="btn" id="showhidden" ${hiddenCount ? "" : "disabled"}>Restore hidden tools</button></section><section class="panel settings-card"><div class="settings-icon">⌫</div><h3>Reset preferences</h3><p>Clear saved favorites, pins, hidden tools and recently used items. Your notes and to-do data are not affected.</p><button class="btn subtle-danger" id="reset">Reset preferences</button></section><section class="panel settings-card"><div class="settings-icon">◈</div><h3>Privacy & storage</h3><p>Preferences, notes and tasks are kept locally in your browser. Multi-tools does not require an account.</p><span class="settings-status"><span class="status-dot"></span> Local-first mode</span></section></div><p class="small settings-footnote">Settings apply only to this browser. Clearing browser storage may remove locally saved data.</p></div>`;
     $("#theme-dark").onclick = () => { state.theme = "dark"; save(); applyTheme(); $("#settings-nav").click(); };
     $("#theme-light").onclick = () => { state.theme = "light"; save(); applyTheme(); $("#settings-nav").click(); };
-    $("#reset").onclick = () => { if (confirm("Reset favorites, pins, hidden tools and recent history?")) { state = { ...DEFAULT_STATE }; save(); home(); } };
+    $("#reset").onclick = () => { if (confirm("Reset favorites, pins, hidden tools and recent history?")) { state = { ...DEFAULT_STATE }; save(); pushRoute('home',{},true); home(); } };
     $("#showhidden").onclick = () => { state.hidden = []; save(); $("#settings-nav").click(); };
   };
 
@@ -1574,13 +1869,26 @@
     const typing = target && (target.matches("input, textarea, select") || target.isContentEditable);
     if ((event.key === "/" && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) {
       event.preventDefault();
-      if (current) home();
+      if (current) { pushRoute('home'); home(); }
       search.focus();
     } else if (event.key === "Escape" && document.activeElement === search) {
       search.value = "";
+      pushRoute('home');
       home();
       search.blur();
     }
+  });
+  // Push app views into browser history. Android's Back button now returns
+  // through prior tools/search/list views instead of immediately leaving the app.
+  try { if (!history.state || !history.state[ROUTE_MARKER]) history.replaceState(routeState('home'), '', location.pathname + location.search); } catch {}
+  window.addEventListener('popstate', event => {
+    const route = event.state;
+    if (!route || !route[ROUTE_MARKER]) { clearCleanup(); current = null; search.value = ''; home(); return; }
+    if (route.view === 'tool' && route.id) openTool(route.id, route.params || {}, { recordHistory: false });
+    else if (route.view === 'library') showLibraryTab(route.tab || 'recent', false);
+    else if (route.view === 'search') { search.value = route.query || ''; searchResults(search.value, false); }
+    else if (route.view === 'settings') { restoringRoute = true; $('#settings-nav').click(); restoringRoute = false; }
+    else { search.value = ''; home(); }
   });
   home();
 })();

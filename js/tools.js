@@ -133,4 +133,10 @@ window.TOOLS = [
   {id:"mime-lookup",name:"MIME type lookup",category:"Files",emoji:"📄",desc:"Find a common MIME type from a file extension.",keywords:"mime content type file extension lookup",popular:false},
   {id:"file-size",name:"File size converter",category:"Files",emoji:"💽",desc:"Convert a file size between bytes and larger units.",keywords:"file size bytes kb mb gb convert",popular:false},
   {id:"file-hash",name:"File checksum generator",category:"Files",emoji:"🧿",desc:"Generate a SHA-256 checksum for a local file.",keywords:"file checksum hash sha256 verify integrity local",popular:false}
+  ,{id:"scientific-calculator",name:"Scientific calculator",category:"Math",emoji:"🧪",desc:"Calculate trigonometry, powers, roots, logarithms, factorials and more.",keywords:"scientific calculator sin cos tan trig radians degrees pi e sqrt square power exponent logarithm ln log factorial advanced math",popular:true}
+  ,{id:"svg-viewer",name:"SVG image viewer",category:"Image",emoji:"🖼️",desc:"Open, preview and inspect SVG image files or pasted SVG markup.",keywords:"svg viewer image vector preview open display xml graphic scalable",popular:true}
+  ,{id:"html-viewer",name:"HTML code viewer",category:"Developer",emoji:"🌐",desc:"View HTML source with a sandboxed live preview.",keywords:"html viewer source code editor preview inspect website markup",popular:true}
+  ,{id:"markdown-viewer",name:"Markdown viewer",category:"Developer",emoji:"Ⓜ️",desc:"Preview Markdown documents with headings, lists, links and code blocks.",keywords:"markdown md viewer preview render read document github readme",popular:true}
+  ,{id:"json-tree-viewer",name:"JSON tree viewer",category:"Developer",emoji:"🌳",desc:"Explore JSON data as a collapsible tree and inspect its structure.",keywords:"json tree viewer explorer inspect nested object array structure",popular:false}
+  ,{id:"text-inspector",name:"Text inspector",category:"Text",emoji:"🔍",desc:"Inspect characters, lines, whitespace and Unicode details in text.",keywords:"text inspector analyze characters spaces unicode line endings diagnostics",popular:false}
 ];
