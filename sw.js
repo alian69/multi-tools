@@ -1,9 +1,10 @@
 /* Multi-tools offline shell — versioned cache with safe cleanup and update handling. */
 const CACHE_PREFIX = "multi-tools-";
-const CACHE_NAME = "multi-tools-v3";
+const CACHE_NAME = "multi-tools-v4";
 const CORE_FILES = [
   "./",
   "./index.html",
+  "./bhasabot.html",
   "./css/style.css",
   "./js/tools.js",
   "./js/app.js",

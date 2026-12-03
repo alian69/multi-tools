@@ -3,29 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0c1712">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="A free, lightweight collection of browser tools for calculations, text, images, files and everyday productivity. Private by design and easy to use.">
+  <meta name="description" content="A clean collection of 120+ useful browser tools for images, text, calculations, files and productivity. Many tools work locally on your device.">
   <meta name="application-name" content="Multi-tools">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Multi-tools — Your lightweight digital toolkit">
-  <meta property="og:description" content="Useful browser tools in one calm, local-first workspace. No account required.">
+  <meta property="og:title" content="Multi-tools — Your everyday toolkit">
+  <meta property="og:description" content="122 practical browser tools in one clean, local-first workspace.">
   <meta property="og:url" content="https://alian69.github.io/multi-tools/">
   <link rel="canonical" href="https://alian69.github.io/multi-tools/">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./css/style.css">
-  <title>Multi-tools — Your lightweight digital toolkit</title>
+  <title>Multi-tools — Your everyday toolkit</title>
 </head>
 <body>
   <div id="app">
     <header class="header">
       <div class="header-inner">
         <a class="brand" href="#home" data-home aria-label="Multi-tools home">
-          <span class="logo" aria-hidden="true">✦</span>
+          <img class="logo-image" src="./assets/icon.svg" alt="" width="42" height="42">
           <span>Multi<span class="brand-accent">-tools</span><small>YOUR EVERYDAY TOOLKIT</small></span>
         </a>
+
+        <div class="header-search-area">
+          <div class="search-wrap" role="search">
+            <span class="search-symbol" aria-hidden="true">⌕</span>
+            <input id="search" type="search" autocomplete="off" spellcheck="false" aria-label="Search tools by name or task" placeholder="Search a tool or describe what you need…" enterkeyhint="search">
+            <kbd class="search-shortcut">/</kbd>
+            <button id="clear-search" type="button" aria-label="Clear search">×</button>
+          </div>
+          <div id="search-suggestions" class="search-suggestions" aria-label="Random search ideas"></div>
+        </div>
+
         <nav aria-label="Main navigation">
           <button data-home data-nav="home" class="navbtn active" type="button" aria-current="page">Home</button>
           <button id="favorites-nav" data-nav="favorites" class="navbtn" type="button">Favorites</button>
@@ -35,50 +46,12 @@
     </header>
 
     <main>
-      <section id="hero" aria-labelledby="hero-title">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <span class="hero-kicker"><span class="live-dot"></span> A SMALLER, SIMPLER WAY TO GET THINGS DONE</span>
-          <h1 id="hero-title">Your digital toolkit.<br><span>All in one place.</span></h1>
-          <p class="hero-description">Useful tools for everyday tasks, thoughtful details, and a workspace that stays out of your way. No account. No clutter.</p>
-        </div>
-        <div class="search-wrap" role="search">
-          <span class="search-symbol" aria-hidden="true">⌕</span>
-          <input id="search" type="search" autocomplete="off" spellcheck="false" aria-label="Search tools" placeholder="What would you like to do?" enterkeyhint="search">
-          <kbd class="search-shortcut">/</kbd>
-          <button id="clear-search" type="button" aria-label="Clear search">×</button>
-        </div>
-        <p id="search-hint">Try <button class="suggestion" data-suggest="25% of 800">25% of 800</button>, <button class="suggestion" data-suggest="compress an image">compress an image</button>, or <button class="suggestion" data-suggest="format JSON">format JSON</button>.</p>
-        <div class="hero-proof" aria-label="Website highlights">
-          <span><strong>36</strong> focused tools</span><i aria-hidden="true"></i>
-          <span><strong>7</strong> categories</span><i aria-hidden="true"></i>
-          <span><strong>0</strong> accounts needed</span>
-        </div>
-      </section>
-
+      <section id="hero" class="hide" aria-hidden="true"></section>
       <div id="content" aria-live="polite"></div>
-
-      <section id="about" class="about-section" aria-labelledby="about-title">
-        <div class="about-heading">
-          <span class="eyebrow">MADE TO FEEL SIMPLE</span>
-          <h2 id="about-title">More focus. Less friction.</h2>
-          <p>Multi-tools brings small, practical utilities into one lightweight place, without turning simple tasks into a complicated workflow.</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card"><span class="feature-icon" aria-hidden="true">◈</span><h3>Private by default</h3><p>Most tools process information directly in your browser. Your text and files are not uploaded to a Multi-tools account.</p></article>
-          <article class="feature-card"><span class="feature-icon" aria-hidden="true">⚡</span><h3>Lightweight by design</h3><p>No large UI framework or remote font dependency. The interface uses plain HTML, CSS and JavaScript.</p></article>
-          <article class="feature-card"><span class="feature-icon" aria-hidden="true">▤</span><h3>Ready when you are</h3><p>Install the website as an app on supported browsers. The offline shell can keep core pages available after a successful cache.</p></article>
-        </div>
-        <div class="how-panel">
-          <div><span class="eyebrow">A QUICK START</span><h3>Three steps. One smooth workflow.</h3></div>
-          <ol class="steps-list"><li><span>01</span><div><strong>Find a tool</strong><p>Search by name or describe what you need.</p></div></li><li><span>02</span><div><strong>Get it done</strong><p>Use a focused workspace with clear controls.</p></div></li><li><span>03</span><div><strong>Keep your favorites close</strong><p>Star or pin tools for the next visit.</p></div></li></ol>
-        </div>
-      </section>
     </main>
 
     <footer class="footer">
-      <div class="footer-main"><a class="footer-brand" href="#home" data-home>✦ Multi-tools</a><span>Free · Open-source · Local-first</span><a href="https://github.com/alian69/multi-tools" target="_blank" rel="noopener noreferrer">View source on GitHub <span aria-hidden="true">↗</span></a></div>
-      <p>Built for everyday tasks. Tools run in your browser; availability of offline features depends on your device and browser.</p>
+      <div class="footer-main"><a class="footer-brand" href="#home" data-home>Multi-tools</a><span>Free · Browser-based · 122 tools</span><a href="https://github.com/alian69/multi-tools" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></div>
     </footer>
   </div>
 
@@ -92,14 +65,6 @@
         });
       });
     }
-    document.addEventListener("click", event => {
-      const suggestion = event.target.closest("[data-suggest]");
-      if (!suggestion) return;
-      const search = document.getElementById("search");
-      search.value = suggestion.dataset.suggest;
-      search.dispatchEvent(new Event("input", { bubbles: true }));
-      search.focus();
-    });
   </script>
 </body>
 </html>

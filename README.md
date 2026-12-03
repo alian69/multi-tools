@@ -1,6 +1,6 @@
 # Multi-tools
 
-A free, responsive, local-first utility website with 36 browser tools across seven categories. Built with plain HTML, CSS and JavaScript for a small runtime footprint and straightforward GitHub Pages hosting.
+A free, responsive, local-first collection of **122 browser tools** for images, text, calculations, developer workflows, files and productivity. Built with plain HTML, CSS and JavaScript for a small runtime footprint and straightforward GitHub Pages hosting.
 
 ## Live website
 
@@ -27,25 +27,21 @@ Then open `http://localhost:8000/` from the folder containing `index.html`. Open
 
 ## Included tools
 
-**Math:** calculator, percentage calculator, average calculator, BMI calculator, tip & bill splitter.
+The catalogue contains **122 tools** across seven categories:
 
-**General:** unit converter, password generator, random number picker, QR code generator, decision wheel.
+- **Math:** calculators for expressions, percentages, averages, fractions, ratios, interest, loans, discounts, geometry, number bases, primes and more.
+- **General:** unit, speed, storage and time converters; date, age and workday calculators; random numbers, QR codes and decision tools.
+- **Text:** BhasaBot Bangla ⇄ English translation and typo/grammar assistance, text analysis, cleanup, extraction, encoding, formatting and conversion utilities.
+- **Developer:** JSON/JWT/regex tools, encoders, formatters, colour utilities, UUID tools, browser checks and CSS helpers.
+- **Image:** exact-resolution resizing, 192×192 and 512×512 PWA icon exports, favicons, compression, conversion, filters, watermarks, image inspection and colour palettes.
+- **Productivity:** notes, to-do list, Pomodoro timer, stopwatch and countdown.
+- **Files:** file metadata, size conversion, MIME lookup and SHA-256 file checksums.
 
-**Text:** word counter, text comparison, case converter, text cleaner, Lorem Ipsum generator, slug generator, duplicate-line remover.
-
-**Developer:** JSON formatter, Base64, color converter, URL encoder, timestamp converter, hash generator, UUID generator, JWT decoder, regex tester.
-
-**Image:** image resizer, image compressor, image converter, image filters and rotate.
-
-**Productivity:** notes, to-do list, Pomodoro timer, stopwatch and laps.
-
-**Files:** file information.
-
-Features include category browsing, search suggestions, favorites, pinned tools, recently used tools, hide/restore, dark/light appearance, keyboard shortcut `/` or `Ctrl/⌘ + K`, responsive layout and an installable offline shell on supported browsers.
+Search is available in the sticky header. It matches tool names, descriptions, keywords and common typo variants, with related-task synonyms and Bangla/English terms. Suggestions are randomly selected from a rotating pool whenever the home library is rendered.
 
 ## Privacy and offline behavior
 
-No account, analytics script, tracking pixel, remote font or external runtime library is required. Tool operations are performed in the browser. Preferences, notes and tasks may be stored in browser storage on the device. The service worker caches the core website shell after a successful online visit; offline availability depends on browser support and whether the cache completed successfully. The app does not promise that every browser feature is available offline.
+Most tools process inputs in the browser and do not upload files or text to a Multi-tools server. Preferences, notes and tasks may be stored in browser storage on the device. BhasaBot is the exception for live features: it can contact Google Translate, MyMemory and LanguageTool; its built-in dictionary and rule-based fallback are available offline. The service worker caches the core website shell after a successful online visit; offline availability depends on browser support and whether the cache completed successfully. The app does not promise that every browser feature is available offline.
 
 ## Performance
 

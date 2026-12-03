@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Multi-tools \u2014 Your everyday toolkit",
+  "name": "Multi-tools — Your everyday toolkit",
   "short_name": "Multi-tools",
-  "description": "A free, lightweight collection of useful browser tools. Private by design and easy to use.",
+  "description": "A clean collection of 122 useful browser tools for images, text, calculations, files and productivity.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#0c1712",
+  "theme_color": "#0c1712",
   "categories": [
     "productivity",
     "utilities"
