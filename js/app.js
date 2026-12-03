@@ -23,7 +23,7 @@
   const applyTheme = () => {
     document.documentElement.dataset.theme = state.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = state.theme === "light" ? "#f4f7fc" : "#0b1220";
+    if (meta) meta.content = state.theme === "light" ? "#f2faf5" : "#0c1712";
   };
   const setNavActive = active => {
     document.querySelectorAll(".navbtn").forEach(button => {
@@ -291,21 +291,41 @@
 
   function card(t) {
     const favorite = state.favorites.includes(t.id);
-    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><span class="card-open">Open tool <span aria-hidden="true">↗</span></span></article>`;
+    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><span class="card-open">Open <span aria-hidden="true">↗</span></span></article>`;
   }
 
   function section(title, items, subtitle = "") {
     if (!items.length) return "";
-    return `<section class="section"><div class="section-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p class="section-subtitle">${esc(subtitle)}</p>` : ""}</div><span class="section-count">${items.length} ${items.length === 1 ? "tool" : "tools"}</span></div><div class="grid">${items.map(card).join("")}</div></section>`;
+    return `<section class="section"><div class="section-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p class="section-subtitle">${esc(subtitle)}</p>` : ""}</div><span class="section-count">${items.length}</span></div><div class="grid">${items.map(card).join("")}</div></section>`;
+  }
+
+  const RANDOM_SUGGESTIONS = [
+    "resize a picture to 512 by 512", "make icon-192 and icon-512", "fix my english spelling and grammar", "translate this into Bangla",
+    "compress an image without losing too much quality", "calculate 25% of 800", "turn JSON into readable format", "extract email addresses from text",
+    "convert binary into readable text", "make a QR code for a website", "check a HEX colour contrast", "find the area of a circle",
+    "how many days between two dates", "create a CSS gradient", "convert a Roman numeral", "make a strong passphrase",
+    "remove repeated words from this text", "find all links in a paragraph", "change image resolution without cropping", "convert CSV to JSON",
+    "calculate my age from birth date", "generate a SHA-256 file checksum", "format some CSS code", "turn text into Morse code",
+    "make an app icon with transparent background", "estimate how long text takes to read", "simplify this ratio", "calculate a loan monthly payment",
+    "count the words in a paragraph", "convert megabytes into gigabytes", "make a favicon for my website", "organise lines alphabetically",
+    "check if a number is prime", "find the GCD and LCM", "add a watermark to a photo", "decode an HTML entity",
+    "count working days between dates", "make an image colour palette", "convert a URL query string", "find a MIME type for PDF",
+    "calculate the hypotenuse of a triangle", "turn Markdown into HTML", "check if this UUID is valid", "calculate my reading time"
+  ];
+  function refreshSuggestions() {
+    const host = $("#search-suggestions");
+    if (!host) return;
+    const pool = [...RANDOM_SUGGESTIONS];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    host.innerHTML = `<span class="suggestion-label">Try:</span>${pool.slice(0, 3).map(item => `<button class="suggestion" type="button" data-suggest="${esc(item)}">${esc(item)}</button>`).join("")}`;
   }
 
   function home() {
     clearCleanup();
     current = null;
-    document.title = "Multi-tools — Your lightweight digital toolkit";
-    $("#hero").classList.remove("hide");
-    const about = $("#about");
-    if (about) about.classList.remove("hide");
+    document.title = "Multi-tools — Your everyday toolkit";
+    const hero = $("#hero"); if (hero) hero.classList.add("hide");
+    const about = $("#about"); if (about) about.classList.add("hide");
     setNavActive("home");
     const all = TOOLS.filter(t => !state.hidden.includes(t.id));
     const categories = ["All", ...new Set(all.map(t => t.category))];
@@ -313,12 +333,15 @@
       const count = name === "All" ? all.length : all.filter(t => t.category === name).length;
       return `<button class="chip ${name === category ? "active" : ""}" data-cat="${esc(name)}" aria-pressed="${name === category}">${esc(name)}<span class="chip-count">${count}</span></button>`;
     }).join("");
-    const hasPersonal = state.pinned.length || state.favorites.length || state.recent.length;
-    const personal = hasPersonal
-      ? `<div class="dashboard-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h2>Pick up where you left off</h2></div><span class="muted">Saved on this device</span></div>${section("Pinned", all.filter(t => state.pinned.includes(t.id)))}${section("Favorites", all.filter(t => state.favorites.includes(t.id)))}${section("Recently used", all.filter(t => state.recent.includes(t.id)))}`
-      : `<div class="welcome-note"><span class="welcome-icon" aria-hidden="true">✦</span><div><strong>Your workspace is ready.</strong><p>Star tools you use often, or pin them here for quick access. Your choices stay in this browser.</p></div></div>`;
-    content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">THE TOOLKIT</span><h2>Find the right tool</h2><p>Browse by category or open a tool directly from search.</p></div><span class="inventory-pill"><strong>${all.length}</strong> available</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${personal}${section("Popular tools", all.filter(t => t.popular), "A few useful places to start")}${section(category === "All" ? "Explore every tool" : `${category} tools`, all.filter(t => category === "All" || t.category === category), "Small, focused utilities for everyday tasks")}</div>`;
+    const personal = [
+      section("Pinned", all.filter(t => state.pinned.includes(t.id))),
+      section("Favorites", all.filter(t => state.favorites.includes(t.id))),
+      section("Recently opened", all.filter(t => state.recent.includes(t.id)))
+    ].join("");
+    const visible = all.filter(t => category === "All" || t.category === category);
+    content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">TOOL LIBRARY</span><h1 class="library-title">Browse tools</h1></div><span class="inventory-pill"><strong>${visible.length}</strong> / ${all.length}</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${personal}${section(category === "All" ? "All tools" : `${category} tools`, visible)}</div>`;
     bindCards();
+    refreshSuggestions();
   }
 
   function bindCards() {
@@ -375,13 +398,15 @@
     state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 8);
     save();
     document.title = `${t.name} — Multi-tools`;
-    $("#hero").classList.add("hide");
-    const about = $("#about");
-    if (about) about.classList.add("hide");
+    const hero = $("#hero"); if (hero) hero.classList.add("hide");
+    const about = $("#about"); if (about) about.classList.add("hide");
     setNavActive("");
-    const html = toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><span class="small">Keep your workspace organized</span><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide tool</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to a Multi-tools server.</p></div>`;
+    const privacyCopy = id === "bhasabot"
+      ? "BhasaBot may contact Google Translate, MyMemory and LanguageTool for live translation or grammar checks. Its built-in dictionary and rule-based fallback can work offline."
+      : "This tool processes your inputs in this browser. Files and text are not uploaded to a Multi-tools server.";
+    const html = toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p>${esc(privacyCopy)}</p></div>`;
     content.innerHTML = `<div class="tool-view">${html}</div>`;
-    $("#back").onclick = home;
+    $("#back").onclick = () => { search.value = ""; home(); };
     $("#fav-tool").onclick = () => toggle("favorites", id);
     $("#pin-tool").onclick = () => toggle("pinned", id);
     $("#hide-tool").onclick = () => { state.hidden = [...state.hidden, id]; save(); home(); };
@@ -469,6 +494,323 @@
         return `<h3 id="clock" style="font-size:2.4rem;margin:10px 0">00:00.0</h3><div class="row"><button class="btn primary" id="start">Start</button><button class="btn" id="lap">Lap</button><button class="btn" id="reset">Reset</button></div><div class="result" id="out">No laps recorded yet.</div>`;
       case "wheel":
         return textArea("text", "Options (one per line)", "Pizza\nBurgers\nSushi\nTacos") + `<div class="row"><button class="btn primary" id="calc">Pick Random Winner</button>${copyBtn()}</div><div class="result" id="out"></div>`;
+      default:
+        return renderExtraTool(id);
+    }
+  }
+
+  // Additional local-first tools. BhasaBot is hosted as its own complete page.
+  const EXTRA_TEXT_IDS = new Set([
+    "text-reverse","reading-time","word-frequency","sort-lines","line-numbers","remove-line-breaks","remove-punctuation",
+    "extract-emails","extract-urls","extract-phones","find-replace","text-binary","binary-text","text-morse","morse-text",
+    "html-escape","html-unescape","markdown-html","json-csv","csv-json","csv-viewer","duplicate-words","blank-lines",
+    "text-hex","hex-text","unicode-inspector","paragraph-counter","sentence-counter","word-wrap","markdown-table",
+    "html-format","css-format","sql-format","query-parser","xml-escape","xml-unescape","css-minify"
+  ]);
+  const EXTRA_FIELDS = {
+    "find-replace": [{id:"find",label:"Find",placeholder:"Text to find"},{id:"replace",label:"Replace with",placeholder:"Replacement"}],
+    "word-wrap": [{id:"width",label:"Maximum line width",type:"number",value:"80"}],
+    "base-converter": [{id:"number",label:"Number",placeholder:"1010"},{id:"from",label:"From base (2–36)",type:"number",value:"2"},{id:"to",label:"To base (2–36)",type:"number",value:"10"}],
+    "roman-numerals": [{id:"value",label:"Integer or Roman numeral",placeholder:"2026 or MMXXVI"}],
+    "prime-check": [{id:"value",label:"Whole number",type:"number",placeholder:"97"}],
+    "factorial": [{id:"value",label:"Non-negative integer (0–1000)",type:"number",placeholder:"20"}],
+    "gcd-lcm": [{id:"a",label:"First integer",type:"number",placeholder:"24"},{id:"b",label:"Second integer",type:"number",placeholder:"36"}],
+    "ratio": [{id:"a",label:"First value",type:"number",placeholder:"24"},{id:"b",label:"Second value",type:"number",placeholder:"36"}],
+    "fraction": [{id:"n1",label:"First numerator",type:"number",placeholder:"1"},{id:"d1",label:"First denominator",type:"number",placeholder:"2"},{id:"op",label:"Operation",type:"select",options:[["+","Add (+)"],["-","Subtract (−)"],["*","Multiply (×)"],["/","Divide (÷)"]]},{id:"n2",label:"Second numerator",type:"number",placeholder:"1"},{id:"d2",label:"Second denominator",type:"number",placeholder:"3"}],
+    "compound-interest": [{id:"principal",label:"Starting amount",type:"number",placeholder:"10000"},{id:"rate",label:"Annual rate (%)",type:"number",placeholder:"5"},{id:"years",label:"Years",type:"number",placeholder:"5"},{id:"frequency",label:"Compounds per year",type:"number",value:"12"}],
+    "loan-payment": [{id:"principal",label:"Loan amount",type:"number",placeholder:"100000"},{id:"rate",label:"Annual interest rate (%)",type:"number",placeholder:"8"},{id:"years",label:"Term (years)",type:"number",placeholder:"5"}],
+    "discount": [{id:"price",label:"Original price",type:"number",placeholder:"1000"},{id:"discount",label:"Discount (%)",type:"number",placeholder:"15"}],
+    "sales-tax": [{id:"amount",label:"Amount before tax",type:"number",placeholder:"1000"},{id:"rate",label:"Tax rate (%)",type:"number",placeholder:"7.5"}],
+    "unit-price": [{id:"cost",label:"Package price",type:"number",placeholder:"250"},{id:"quantity",label:"Package quantity",type:"number",placeholder:"2.5"},{id:"unit",label:"Unit label",placeholder:"kg, L, item…"}],
+    "grade": [{id:"score",label:"Marks earned",type:"number",placeholder:"85"},{id:"max",label:"Maximum marks",type:"number",placeholder:"100"}],
+    "pythagorean": [{id:"a",label:"Side A",type:"number",placeholder:"3"},{id:"b",label:"Side B",type:"number",placeholder:"4"}],
+    "triangle-area": [{id:"base",label:"Base",type:"number",placeholder:"10"},{id:"height",label:"Height",type:"number",placeholder:"6"}],
+    "circle": [{id:"radius",label:"Radius",type:"number",placeholder:"5"}],
+    "rectangle": [{id:"width",label:"Width",type:"number",placeholder:"10"},{id:"height",label:"Height",type:"number",placeholder:"5"}],
+    "speed": [{id:"value",label:"Value",type:"number",placeholder:"100"},{id:"from",label:"From unit",type:"select",options:[["kmh","Kilometres/hour (km/h)"],["mph","Miles/hour (mph)"],["ms","Metres/second (m/s)"]]},{id:"to",label:"To unit",type:"select",options:[["mph","Miles/hour (mph)"],["kmh","Kilometres/hour (km/h)"],["ms","Metres/second (m/s)"]]}],
+    "data-units": [{id:"value",label:"Value",type:"number",placeholder:"1024"},{id:"from",label:"From unit",type:"select",options:[["B","Bytes"],["KB","KB"],["MB","MB"],["GB","GB"],["TB","TB"]]},{id:"to",label:"To unit",type:"select",options:[["KB","KB"],["B","Bytes"],["MB","MB"],["GB","GB"],["TB","TB"]]}],
+    "time-duration": [{id:"hours",label:"Hours",type:"number",value:"0"},{id:"minutes",label:"Minutes",type:"number",value:"0"},{id:"seconds",label:"Seconds",type:"number",value:"0"}],
+    "age": [{id:"birth",label:"Date of birth",type:"date"}],
+    "date-add": [{id:"date",label:"Starting date",type:"date"},{id:"days",label:"Number of days (use a negative number to go back)",type:"number",placeholder:"30"}],
+    "workdays": [{id:"start",label:"Start date",type:"date"},{id:"end",label:"End date",type:"date"}],
+    "week-number": [{id:"date",label:"Date",type:"date"}],
+    "timezone": [{id:"date",label:"Local date and time",type:"datetime-local"},{id:"zone",label:"IANA time zone",placeholder:"Asia/Dhaka",value:"Asia/Dhaka"}],
+    "countdown": [{id:"target",label:"Target date and time",type:"datetime-local"}],
+    "color-contrast": [{id:"foreground",label:"Text colour",type:"color",value:"#163b2c"},{id:"background",label:"Background colour",type:"color",value:"#ffffff"}],
+    "gradient": [{id:"c1",label:"First colour",type:"color",value:"#16a36a"},{id:"c2",label:"Second colour",type:"color",value:"#b5f3d4"},{id:"angle",label:"Angle (degrees)",type:"number",value:"135"}],
+    "color-shades": [{id:"hex",label:"Base HEX colour",placeholder:"#16a36a",value:"#16a36a"}],
+    "box-shadow": [{id:"x",label:"Horizontal offset (px)",type:"number",value:"0"},{id:"y",label:"Vertical offset (px)",type:"number",value:"8"},{id:"blur",label:"Blur (px)",type:"number",value:"24"},{id:"spread",label:"Spread (px)",type:"number",value:"0"},{id:"opacity",label:"Opacity (0–1)",type:"number",value:"0.18"}],
+    "border-radius": [{id:"tl",label:"Top-left (px)",type:"number",value:"12"},{id:"tr",label:"Top-right (px)",type:"number",value:"12"},{id:"br",label:"Bottom-right (px)",type:"number",value:"12"},{id:"bl",label:"Bottom-left (px)",type:"number",value:"12"}],
+    "mime-lookup": [{id:"extension",label:"File extension",placeholder:".pdf or pdf"}],
+    "file-size": [{id:"value",label:"Size in bytes",type:"number",placeholder:"1048576"}],
+    "uuid-validator": [{id:"uuid",label:"UUID",placeholder:"550e8400-e29b-41d4-a716-446655440000"}],
+    "password-strength": [{id:"password",label:"Password to check (not saved)",type:"password",placeholder:"Enter a password"}],
+    "passphrase": [{id:"count",label:"Number of words (3–8)",type:"number",value:"5"}]
+  };
+
+  function extraFieldMarkup(item) {
+    const id = `extra-${item.id}`;
+    if (item.type === "select") return `<label for="${id}">${esc(item.label)}</label><select class="field" id="${id}">${(item.options || []).map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select>`;
+    const type = item.type || "text";
+    return `<label for="${id}">${esc(item.label)}</label><input class="field" id="${id}" type="${type}" placeholder="${esc(item.placeholder || "")}" value="${esc(item.value || "")}" ${type === "number" ? 'step="any"' : ""}>`;
+  }
+
+  function renderExtraTool(id) {
+    if (id === "bhasabot") {
+      return `<div class="bhasabot-frame-wrap"><iframe class="bhasabot-frame" src="./bhasabot.html" title="BhasaBot Bangla and English translator and grammar fixer" loading="lazy" referrerpolicy="no-referrer"></iframe></div><p class="small">BhasaBot provides offline dictionary and rule-based help, with live translation and grammar checks when its external services are reachable.</p>`;
+    }
+    const imageTools = new Set(["image-resolution","icon-maker","image-info","image-data-url","favicon-maker","image-watermark","palette-image","image-aspect-ratio"]);
+    if (imageTools.has(id)) {
+      let options = "";
+      if (id === "image-resolution") options = `<div class="field-grid">${extraFieldMarkup({id:"width",label:"Output width (px)",type:"number",value:"512"})}${extraFieldMarkup({id:"height",label:"Output height (px)",type:"number",value:"512"})}</div><label for="extra-fit">Resize method</label><select id="extra-fit" class="field"><option value="contain">Contain (preserve full image, no crop)</option><option value="stretch">Stretch to exact dimensions</option></select><label for="extra-bg">Background colour (used for empty space)</label><input id="extra-bg" class="field" type="color" value="#ffffff">`;
+      if (id === "icon-maker") options = `<label for="extra-fit">Fit image inside square</label><select id="extra-fit" class="field"><option value="contain">Contain (no crop)</option><option value="stretch">Stretch to square</option></select><label class="checkline"><input id="extra-transparent" type="checkbox" checked> Transparent background</label><div class="row"><button class="btn" id="download-192" disabled>Download icon-192.png</button><button class="btn" id="download-512" disabled>Download icon-512.png</button></div>`;
+      if (id === "image-watermark") options = extraFieldMarkup({id:"watermark",label:"Watermark text",placeholder:"© Your name"}) + `<label for="extra-opacity">Opacity</label><input id="extra-opacity" class="field" type="range" min="0.1" max="1" step="0.05" value="0.55">`;
+      if (id === "favicon-maker") options = `<p class="small">Creates exact 32×32 and 48×48 PNG files with the full image contained.</p><div class="row"><button class="btn" id="download-favicon-32" disabled>Download favicon-32.png</button><button class="btn" id="download-favicon-48" disabled>Download favicon-48.png</button></div>`;
+      return `<div class="filedrop"><input id="extra-file" type="file" accept="image/*"><p class="small">Choose an image from your device. Processing stays in this browser.</p></div>${options}<div class="row"><button class="btn primary" id="extra-run">${id === "image-resolution" ? "Resize to exact resolution" : id === "icon-maker" ? "Create both icon sizes" : id === "favicon-maker" ? "Create favicons" : id === "image-watermark" ? "Apply watermark" : id === "image-data-url" ? "Encode image" : "Inspect image"}</button></div><div id="extra-preview" class="extra-preview"></div><div class="result" id="out"></div>`;
+    }
+    if (id === "data-url-image") return `${textArea("extra-text", "Image data URL", "data:image/png;base64,…") }<div class="row"><button class="btn primary" id="extra-run">Decode and download image</button></div><div class="result" id="out"></div>`;
+    if (id === "file-hash") return `<div class="filedrop"><input id="extra-file" type="file"><p class="small">The file is read locally and only its SHA-256 digest is displayed.</p></div><div class="row"><button class="btn primary" id="extra-run">Generate SHA-256</button></div><div class="result" id="out"></div>`;
+    if (id === "user-agent" || id === "browser-support") return `<p class="small">This reads browser feature information from the current device. No data is uploaded.</p><div class="row"><button class="btn primary" id="extra-run">${id === "user-agent" ? "Show user agent" : "Check browser capabilities"}</button></div><div class="result" id="out"></div>`;
+    if (id === "mime-lookup" || id === "file-size") {
+      return `${(EXTRA_FIELDS[id] || []).map(extraFieldMarkup).join("")}<div class="row"><button class="btn primary" id="extra-run">${id === "mime-lookup" ? "Find MIME type" : "Convert size"}</button></div><div class="result" id="out"></div>`;
+    }
+    const fields = (EXTRA_FIELDS[id] || []).map(extraFieldMarkup).join("");
+    const textInput = EXTRA_TEXT_IDS.has(id) || !fields ? textArea("extra-text", id === "query-parser" ? "Full URL or query string" : id === "csv-viewer" ? "Paste CSV data" : "Text", id === "query-parser" ? "https://example.com/?name=Alian&mode=dark" : "Paste or type here…") : "";
+    const findNote = id === "find-replace" ? `<label class="checkline"><input id="extra-ignore-case" type="checkbox" checked> Ignore letter case</label>` : "";
+    const option = id === "sort-lines" ? `<label for="extra-sort-order">Sort order</label><select class="field" id="extra-sort-order"><option value="asc">A → Z / low → high</option><option value="desc">Z → A / high → low</option></select>` : "";
+    return `${textInput}${fields}${findNote}${option}<div class="row"><button class="btn primary" id="extra-run">Run tool</button><button class="btn" id="copy-out" type="button">Copy output</button></div><div class="result" id="out"></div>`;
+  }
+
+  const MORSE = {A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..",0:"-----",1:".----",2:"..---",3:"...--",4:"....-",5:".....",6:"-....",7:"--...",8:"---..",9:"----."};
+  const MORSE_REVERSE = Object.fromEntries(Object.entries(MORSE).map(([k,v]) => [v,k]));
+  const EXTRA_MIME = {txt:"text/plain",html:"text/html",htm:"text/html",css:"text/css",js:"text/javascript",json:"application/json",pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml",mp3:"audio/mpeg",mp4:"video/mp4",zip:"application/zip",csv:"text/csv",xml:"application/xml",md:"text/markdown",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+
+  function parseCSV(input) {
+    const rows = []; let row = [], cell = "", quoted = false;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input[i];
+      if (ch === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (ch === "," && !quoted) { row.push(cell); cell = ""; }
+      else if ((ch === "\n" || ch === "\r") && !quoted) {
+        if (ch === "\r" && input[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += ch;
+    }
+    row.push(cell); if (row.some(v => v.length) || !rows.length) rows.push(row);
+    return rows;
+  }
+  function csvCell(value) { const s = String(value ?? ""); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }
+  function gcd(a,b) { a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b)); while (b) [a,b] = [b,a % b]; return a || 1; }
+  function toRoman(num) {
+    if (!Number.isInteger(num) || num < 1 || num > 3999999) throw new Error("Enter a whole number from 1 to 3,999,999.");
+    const vals = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+    let out = ""; for (const [v,s] of vals) while (num >= v) { out += s; num -= v; } return out;
+  }
+  function fromRoman(str) {
+    const s = str.toUpperCase().trim(); if (!/^[IVXLCDM]+$/.test(s)) throw new Error("Enter a valid Roman numeral or an integer.");
+    const map = {I:1,V:5,X:10,L:50,C:100,D:500,M:1000}; let total = 0;
+    for (let i = 0; i < s.length; i++) total += map[s[i]] < (map[s[i+1]] || 0) ? -map[s[i]] : map[s[i]];
+    if (toRoman(total) !== s) throw new Error("That Roman numeral is not in canonical form."); return total;
+  }
+  function relativeLuminance(hex) {
+    const h = hex.replace("#",""); if (!/^[\da-f]{6}$/i.test(h)) throw new Error("Enter a six-digit HEX colour.");
+    const vals = [0,2,4].map(i => parseInt(h.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+    return .2126*vals[0]+.7152*vals[1]+.0722*vals[2];
+  }
+  function colorMix(hex, target, amount) {
+    const a = [0,2,4].map(i => parseInt(hex.slice(1+i,3+i),16));
+    const b = target === "white" ? [255,255,255] : [0,0,0];
+    return "#" + a.map((v,i) => Math.round(v+(b[i]-v)*amount).toString(16).padStart(2,"0")).join("");
+  }
+  function extraValues() {
+    const values = {};
+    document.querySelectorAll("#workspace [id^='extra-']").forEach(el => {
+      if (el.type === "checkbox") values[el.id.slice(6)] = el.checked;
+      else values[el.id.slice(6)] = el.value;
+    });
+    return values;
+  }
+  function extraTextOperation(id, text, v) {
+    const words = text.trim() ? (text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) || []) : [];
+    switch(id) {
+      case "text-reverse": return `Characters reversed:\n${[...text].reverse().join("")}\n\nWords reversed:\n${words.slice().reverse().join(" ")}`;
+      case "reading-time": { const count=words.length, mins=count/200; return `Words: ${count}\nAt 200 words/minute: ${mins<1?Math.max(1,Math.ceil(mins*60))+" seconds":Math.ceil(mins)+" minute(s)"}\nAt 130 words/minute: ${Math.max(1,Math.ceil(count/130))} minute(s)`; }
+      case "word-frequency": { const m=new Map(); words.forEach(w=>{const k=w.toLocaleLowerCase();m.set(k,(m.get(k)||0)+1)}); return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,100).map(([w,n])=>`${w}: ${n}`).join("\n")||"No words found."; }
+      case "sort-lines": { const a=text.split(/\r?\n/); a.sort((x,y)=>x.localeCompare(y,undefined,{numeric:true,sensitivity:"base"})); return (v["sort-order"]||"asc")==="desc"?a.reverse().join("\n"):a.join("\n"); }
+      case "line-numbers": return text.split(/\r?\n/).map((line,i)=>`${String(i+1).padStart(3," ")}. ${line}`).join("\n");
+      case "remove-line-breaks": return text.replace(/\s*\r?\n\s*/g," ").replace(/[ \t]{2,}/g," ").trim();
+      case "remove-punctuation": return text.replace(/[\p{P}\p{S}]/gu," ").replace(/\s{2,}/g," ").trim();
+      case "extract-emails": return [...new Set(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[])].join("\n")||"No email addresses found.";
+      case "extract-urls": return [...new Set(text.match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi)||[])].join("\n")||"No URLs found.";
+      case "extract-phones": return [...new Set(text.match(/(?:\+?\d[\d ().-]{6,}\d)/g)||[])].map(s=>s.trim()).join("\n")||"No phone-like numbers found.";
+      case "find-replace": { if(!v.find) throw new Error("Enter the text to find."); const escaped=v.find.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); const re=new RegExp(escaped,v["ignore-case"]?"gi":"g"); const count=(text.match(re)||[]).length; return `Replacements: ${count}\n\n${text.replace(re,v.replace??"")}`; }
+      case "text-binary": return [...new TextEncoder().encode(text)].map(b=>b.toString(2).padStart(8,"0")).join(" ");
+      case "binary-text": { const groups=text.trim().split(/[\s,]+/).filter(Boolean); if(!groups.length) return ""; if(groups.some(x=>!/^[01]{1,8}$/.test(x))) throw new Error("Use binary bytes containing only 0 and 1, separated by spaces."); return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(groups.map(x=>parseInt(x,2)))); }
+      case "text-morse": return text.toUpperCase().split("").map(ch=>ch===" "?"/":(MORSE[ch]||"?")).join(" ");
+      case "morse-text": return text.trim().split(/\s*\/\s*/).map(part=>part.trim().split(/\s+/).map(code=>MORSE_REVERSE[code]||"?").join("")).join(" ");
+      case "html-escape": case "xml-escape": return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+      case "html-unescape": case "xml-unescape": { const box=document.createElement("textarea"); box.innerHTML=text; return box.value; }
+      case "markdown-html": { let html=esc(text); html=html.replace(/^### (.*)$/gm,"<h3>$1</h3>").replace(/^## (.*)$/gm,"<h2>$1</h2>").replace(/^# (.*)$/gm,"<h1>$1</h1>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/`(.+?)`/g,"<code>$1</code>").replace(/\[(.+?)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2">$1</a>'); return html.split(/\n{2,}/).map(p=>/^<h[1-3]>/.test(p)?p:`<p>${p.replace(/\n/g,"<br>")}</p>`).join("\n"); }
+      case "json-csv": { const a=JSON.parse(text); if(!Array.isArray(a)||!a.length||typeof a[0]!=="object") throw new Error("Input must be a non-empty JSON array of objects."); const headers=[...new Set(a.flatMap(o=>Object.keys(o)))]; return [headers.map(csvCell).join(","),...a.map(o=>headers.map(h=>csvCell(typeof o[h]==="object"&&o[h]!==null?JSON.stringify(o[h]):o[h])).join(","))].join("\n"); }
+      case "csv-json": case "csv-viewer": { const rows=parseCSV(text); if(!rows.length||!rows[0].length) throw new Error("Paste CSV data first."); const headers=rows[0].map((h,i)=>h.trim()||`column${i+1}`); const records=rows.slice(1).filter(r=>r.some(c=>c!=="")).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??""]))); return id==="csv-json"?JSON.stringify(records,null,2):`Rows: ${records.length}\nColumns: ${headers.length}\nHeaders: ${headers.join(" · ")}\n\n${JSON.stringify(records.slice(0,100),null,2)}`; }
+      case "duplicate-words": { const seen=new Set(); return text.replace(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,w=>{const k=w.toLocaleLowerCase();if(seen.has(k))return "";seen.add(k);return w}).replace(/\s{2,}/g," ").trim(); }
+      case "blank-lines": return text.split(/\r?\n/).filter(line=>line.trim()).join("\n");
+      case "text-hex": return [...new TextEncoder().encode(text)].map(b=>b.toString(16).padStart(2,"0")).join(" ");
+      case "hex-text": { const h=text.replace(/0x/gi,"").replace(/[^0-9a-f]/gi,""); if(!h||h.length%2) throw new Error("Enter an even number of hexadecimal digits."); return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(h.match(/.{2}/g).map(b=>parseInt(b,16)))); }
+      case "unicode-inspector": return [...text].map((ch,i)=>`[${i}] ${JSON.stringify(ch)}  U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")}  ${ch.codePointAt(0)}`).join("\n");
+      case "paragraph-counter": return `Paragraphs: ${text.trim()?text.trim().split(/\n\s*\n/).filter(p=>p.trim()).length:0}`;
+      case "sentence-counter": return `Sentences (approx.): ${(text.match(/[^.!?।]+[.!?।]+|[^.!?।]+$/g)||[]).filter(s=>s.trim()).length}`;
+      case "word-wrap": { const width=Math.max(10,Math.min(500,Number(v.width)||80)); return text.split(/\r?\n/).map(line=>{const ws=line.split(/\s+/);let out="",cur="";for(const w of ws){if(!w)continue;if(cur&&cur.length+1+w.length>width){out+=cur+"\n";cur=w}else cur+=(cur?" ":"")+w}return out+cur}).join("\n"); }
+      case "markdown-table": { const rows=parseCSV(text.replace(/\t/g,",")); if(!rows.length) throw new Error("Add table rows, using commas or tabs between cells."); const width=Math.max(...rows.map(r=>r.length)); const norm=rows.map(r=>Array.from({length:width},(_,i)=>String(r[i]??"").replace(/\|/g,"\\|").trim())); const make=r=>`| ${r.join(" | ")} |`; return [make(norm[0]),make(Array(width).fill("---")),...norm.slice(1).map(make)].join("\n"); }
+      case "html-format": { let s=text.replace(/>\s*</g,">\n<"), depth=0; return s.split(/\r?\n/).map(line=>{const x=line.trim();if(/^<\//.test(x))depth=Math.max(0,depth-1);const out="  ".repeat(depth)+x;if(/^<[^!/][^>]*[^/]?>$/.test(x)&&!/^<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(x)&&!/<\/[^>]+>/.test(x))depth++;return out}).join("\n"); }
+      case "css-format": { const s=text.replace(/\/\*[\s\S]*?\*\//g,"").replace(/\s*\{\s*/g," {\n  ").replace(/;\s*/g,";\n  ").replace(/\s*}\s*/g,"\n}\n\n").replace(/\n\s*\n\s*\n/g,"\n\n"); return s.trim(); }
+      case "sql-format": return text.replace(/\s+/g," ").replace(/\b(SELECT|FROM|WHERE|AND|OR|JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|ON|GROUP BY|ORDER BY|HAVING|LIMIT|OFFSET|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM)\b/gi,"\n$1").trim().replace(/^\n/,"");
+      case "query-parser": { let q=text.trim(); if(!q)throw new Error("Paste a URL or query string."); if(q.includes("://")){const u=new URL(q);q=u.search.slice(1)}else q=q.replace(/^\?/ ,"");const params=new URLSearchParams(q);return [...params.entries()].map(([k,val],i)=>`${i+1}. ${k} = ${val}`).join("\n")||"No query parameters found."; }
+      case "css-minify": return text.replace(/\/\*[\s\S]*?\*\//g,"").replace(/\s+/g," ").replace(/\s*([{}:;,])\s*/g,"$1").replace(/;}/g,"}").trim();
+      default: throw new Error("This tool is not configured yet.");
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function loadLocalImage(file) {
+    return new Promise((resolve,reject)=>{ const url=URL.createObjectURL(file), img=new Image(); img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("The selected file could not be read as an image."))};img.src=url; });
+  }
+  function canvasBlob(canvas,type="image/png",quality) { return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("The browser could not export this image format.")),type,quality)); }
+  function drawContained(canvas,img,width,height,fit="contain",background="#ffffff",transparent=false) {
+    if(width*height>40000000) throw new Error("The requested output is too large. Keep the output below 40 megapixels.");
+    canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");
+    if(!transparent){ctx.fillStyle=background;ctx.fillRect(0,0,width,height)}
+    if(fit==="stretch")ctx.drawImage(img,0,0,width,height);
+    else {const scale=Math.min(width/img.width,height/img.height);const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(width-w)/2,(height-h)/2,w,h)}
+    return canvas;
+  }
+  function wireExtraTool(id) {
+    const allIds=new Set(["bhasabot",...EXTRA_TEXT_IDS,...Object.keys(EXTRA_FIELDS),"image-resolution","icon-maker","image-info","image-data-url","data-url-image","favicon-maker","image-watermark","palette-image","image-aspect-ratio","user-agent","browser-support","file-hash"]);
+    if(!allIds.has(id)) return false;
+    if(id==="bhasabot") return true;
+    const out=$("#out"), run=$("#extra-run");
+    if(!run||!out)return true;
+    const values=extraValues();
+    const text=()=>$("#extra-text")?.value||"";
+    const fileInput=$("#extra-file");
+    let selectedFile=null, selectedImage=null, iconBlobs={}, faviconBlobs={};
+    if(fileInput) fileInput.onchange=async()=>{
+      selectedFile=fileInput.files?.[0]||null; selectedImage=null; iconBlobs={}; faviconBlobs={};
+      const preview=$("#extra-preview"); if(preview)preview.innerHTML="";
+      ["#download-192","#download-512","#download-favicon-32","#download-favicon-48"].forEach(selector=>{const button=$(selector);if(button)button.disabled=true;});
+      if(!selectedFile)return;
+      try {
+        if(selectedFile.type.startsWith("image/")){
+          selectedImage=await loadLocalImage(selectedFile);
+          if(preview&&["image-resolution","icon-maker","image-info","favicon-maker","image-watermark","palette-image","image-aspect-ratio"].includes(id)){
+            const img=document.createElement("img");img.src=URL.createObjectURL(selectedFile);img.alt="Selected image preview";img.className="extra-image-preview";preview.appendChild(img);
+          }
+          if(["image-info","image-aspect-ratio"].includes(id))out.textContent=`${selectedFile.name}\n${selectedImage.width} × ${selectedImage.height} px\n${selectedFile.type || "Unknown image format"}\n${(selectedFile.size/1024).toFixed(1)} KB`;
+        }
+      } catch(e){out.textContent=e.message}
+    };
+    if(id==="icon-maker"){
+      const d192=$("#download-192"),d512=$("#download-512");
+      if(d192)d192.onclick=()=>iconBlobs[192]&&downloadBlob(iconBlobs[192],"icon-192.png");
+      if(d512)d512.onclick=()=>iconBlobs[512]&&downloadBlob(iconBlobs[512],"icon-512.png");
+    }
+    if(id==="favicon-maker"){
+      const d32=$("#download-favicon-32"),d48=$("#download-favicon-48");
+      if(d32)d32.onclick=()=>faviconBlobs[32]&&downloadBlob(faviconBlobs[32],"favicon-32.png");
+      if(d48)d48.onclick=()=>faviconBlobs[48]&&downloadBlob(faviconBlobs[48],"favicon-48.png");
+    }
+    run.onclick=async()=>{
+      const v=extraValues();
+      try {
+        if(id==="data-url-image"){
+          const data=text().trim();if(!data.startsWith("data:image/"))throw new Error("Paste a valid image data URL beginning with data:image/.");
+          const blob=await (await fetch(data)).blob();const ext=(blob.type.split("/")[1]||"png").replace("jpeg","jpg");downloadBlob(blob,`decoded-image.${ext}`);out.textContent=`Decoded ${blob.type || "image"} · ${(blob.size/1024).toFixed(1)} KB. Download started.`;return;
+        }
+        if(id==="file-hash"){
+          if(!selectedFile)throw new Error("Choose a file first.");if(!crypto?.subtle)throw new Error("Web Crypto is unavailable. Open the site over HTTPS.");
+          const digest=await crypto.subtle.digest("SHA-256",await selectedFile.arrayBuffer());const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");out.textContent=`File: ${selectedFile.name}\nAlgorithm: SHA-256\n\n${hex}`;return;
+        }
+        if(id==="image-resolution"){
+          if(!selectedImage)throw new Error("Choose an image first.");const w=Math.floor(Number(v.width)),h=Math.floor(Number(v.height));if(!w||!h||w>12000||h>12000)throw new Error("Enter valid dimensions from 1 to 12,000 pixels.");
+          const canvas=document.createElement("canvas");drawContained(canvas,selectedImage,w,h,v.fit||"contain",v.bg||"#ffffff",false);const blob=await canvasBlob(canvas,"image/png");downloadBlob(blob,`resized-${w}x${h}.png`);out.textContent=`Output created at exactly ${w} × ${h} pixels. The full image is preserved with contain mode; no crop was applied.`;return;
+        }
+        if(id==="icon-maker"){
+          if(!selectedImage)throw new Error("Choose an image first.");
+          for(const size of [192,512]){const canvas=document.createElement("canvas");drawContained(canvas,selectedImage,size,size,v.fit||"contain","#ffffff",!!v.transparent);iconBlobs[size]=await canvasBlob(canvas,"image/png");}
+          $("#download-192").disabled=false;$("#download-512").disabled=false;out.textContent="Both icon files are ready: icon-192.png (192×192) and icon-512.png (512×512). The image was contained, not cropped. Use the download buttons above.";return;
+        }
+        if(id==="favicon-maker"){
+          if(!selectedImage)throw new Error("Choose an image first.");
+          for(const size of [32,48]){const c=document.createElement("canvas");drawContained(c,selectedImage,size,size,"contain","#ffffff",true);faviconBlobs[size]=await canvasBlob(c);}
+          $("#download-favicon-32").disabled=false;$("#download-favicon-48").disabled=false;
+          out.textContent="Both favicon files are ready: 32×32 and 48×48 PNG. The full artwork was contained without cropping. Use the download buttons above.";return;
+        }
+        if(["image-info","image-aspect-ratio"].includes(id)){
+          if(!selectedImage)throw new Error("Choose an image first.");const w=selectedImage.width,h=selectedImage.height,g=gcd(w,h);out.textContent=`File: ${selectedFile.name}\nDimensions: ${w} × ${h} px\nAspect ratio: ${w/g}:${h/g}\nMegapixels: ${(w*h/1000000).toFixed(2)} MP\nFormat: ${selectedFile.type||"Unknown"}\nFile size: ${(selectedFile.size/1024).toFixed(2)} KB`;return;
+        }
+        if(id==="image-data-url"){
+          if(!selectedFile)throw new Error("Choose an image first.");const reader=new FileReader();reader.onload=()=>{out.textContent=String(reader.result||"")};reader.onerror=()=>{out.textContent="Could not read the image."};reader.readAsDataURL(selectedFile);return;
+        }
+        if(id==="image-watermark"){
+          if(!selectedImage)throw new Error("Choose an image first.");const label=String(v.watermark||"").trim();if(!label)throw new Error("Enter watermark text.");const c=document.createElement("canvas");c.width=selectedImage.width;c.height=selectedImage.height;const ctx=c.getContext("2d");ctx.drawImage(selectedImage,0,0);const fontSize=Math.max(16,Math.round(c.width*.035));ctx.font=`600 ${fontSize}px sans-serif`;ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillStyle=`rgba(255,255,255,${Math.max(.1,Math.min(1,Number(v.opacity)||.55))})`;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=3;ctx.fillText(label,c.width-fontSize*.7,c.height-fontSize*.65);downloadBlob(await canvasBlob(c),"watermarked-image.png");out.textContent="Watermark applied. Download started.";return;
+        }
+        if(id==="palette-image"){
+          if(!selectedImage)throw new Error("Choose an image first.");const c=document.createElement("canvas");c.width=64;c.height=64;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(selectedImage,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,map=new Map();for(let i=0;i<data.length;i+=16){if(data[i+3]<100)continue;const rgb=[data[i],data[i+1],data[i+2]].map(n=>Math.round(n/32)*32);const hex="#"+rgb.map(n=>Math.min(255,n).toString(16).padStart(2,"0")).join("");map.set(hex,(map.get(hex)||0)+1)}out.textContent=[...map].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([hex,n])=>`${hex}  ·  ${n} sampled pixels`).join("\n");return;
+        }
+        if(id==="user-agent"){out.textContent=`User agent:\n${navigator.userAgent}\n\nPlatform: ${navigator.platform||"Not exposed"}\nLanguage: ${navigator.language||"Unknown"}\nOnline: ${navigator.onLine?"Yes":"No"}`;return;}
+        if(id==="browser-support"){
+          const checks={"Canvas":"canvas" in document.createElement("canvas"),"Web Crypto":"crypto" in window&&!!crypto.subtle,"Local storage":(()=>{try{localStorage.setItem("__mt_test","1");localStorage.removeItem("__mt_test");return true}catch{return false}})(),"IndexedDB":"indexedDB" in window,"Service workers":"serviceWorker" in navigator,"WebP export":(()=>{try{return document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp")}catch{return false}})(),"Clipboard API":"clipboard" in navigator,"File API":"File" in window,"OffscreenCanvas":"OffscreenCanvas" in window};out.textContent=Object.entries(checks).map(([k,b])=>`${b?"✓":"✕"} ${k}: ${b?"Supported":"Not supported"}`).join("\n");return;
+        }
+        if(!EXTRA_TEXT_IDS.has(id)) { out.textContent=runExtraCalculation(id,{...v,text:text()}); return; }
+        const result=extraTextOperation(id,text(),v);out.textContent=result;
+      } catch(e){out.textContent=`Unable to complete: ${e.message||e}`}
+    };
+    return true;
+  }
+
+  function runExtraCalculation(id,v) {
+    const n=k=>Number(v[k]); const valid=(...keys)=>{for(const k of keys)if(!Number.isFinite(n(k)))throw new Error(`Enter a valid ${k} value.`)};
+    switch(id){
+      case "base-converter": { const from=n("from"),to=n("to"),raw=String(v.number||"").trim();valid("from","to");if(from<2||from>36||to<2||to>36||!/^[+-]?[0-9a-z]+$/i.test(raw))throw new Error("Use a number and bases from 2 to 36.");const value=parseInt(raw,from);if(!Number.isFinite(value)||value.toString(from)!==raw.replace(/^\+/ ,"").toLowerCase())throw new Error("The number is not valid in the selected source base.");return `${value.toString(to).toUpperCase()} (base ${to})`; }
+      case "roman-numerals": {const s=String(v.value||"").trim();if(/^\d+$/.test(s))return toRoman(Number(s));return `${fromRoman(s)} (decimal)`;}
+      case "prime-check": {valid("value");const x=n("value");if(!Number.isSafeInteger(x)||x<2)return `${x} is not a prime number.`;if(x%2===0)return x===2?"2 is prime.":`${x} is not prime (divisible by 2).`;for(let i=3;i<=Math.sqrt(x);i+=2)if(x%i===0)return `${x} is not prime (divisible by ${i}).`;return `${x} is prime.`;}
+      case "factorial": {valid("value");const x=n("value");if(!Number.isInteger(x)||x<0||x>1000)throw new Error("Enter a whole number from 0 to 1000.");let r=1n;for(let i=2n;i<=BigInt(x);i++)r*=i;return `${x}! = ${r.toString()}`;}
+      case "gcd-lcm": {valid("a","b");const a=Math.trunc(n("a")),b=Math.trunc(n("b"));if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))throw new Error("Use safe whole numbers.");const g=gcd(a,b);return `GCD: ${g}\nLCM: ${a===0||b===0?0:Math.abs(a/g*b)}`;}
+      case "ratio": {valid("a","b");const a=n("a"),b=n("b");if(!Number.isInteger(a)||!Number.isInteger(b)||a===0&&b===0)throw new Error("Enter whole numbers, not both zero.");const g=gcd(a,b);return `Simplified ratio: ${a/g}:${b/g}`;}
+      case "fraction": {valid("n1","d1","n2","d2");let a=n("n1"),b=n("d1"),c=n("n2"),d=n("d2");if(!b||!d)throw new Error("Denominators cannot be zero.");let num,den;if(v.op==="+"){num=a*d+c*b;den=b*d}else if(v.op==="-"){num=a*d-c*b;den=b*d}else if(v.op==="*"){num=a*c;den=b*d}else{if(c===0)throw new Error("Cannot divide by a zero fraction.");num=a*d;den=b*c}if(den<0){num=-num;den=-den}const g=gcd(num,den);return `${num/g}/${den/g}  ≈  ${(num/den).toFixed(6)}`;}
+      case "compound-interest": {valid("principal","rate","years","frequency");const p=n("principal"),r=n("rate")/100,t=n("years"),m=n("frequency");if(p<0||t<0||m<1||m>365||r<=-1)throw new Error("Check the amount, rate, years and compounding frequency.");const total=p*Math.pow(1+r/m,m*t);return `Final amount: ${total.toFixed(2)}\nInterest earned: ${(total-p).toFixed(2)}\nStarting amount: ${p.toFixed(2)}`;}
+      case "loan-payment": {valid("principal","rate","years");const p=n("principal"),r=n("rate")/1200,months=Math.round(n("years")*12);if(p<=0||months<1||r<0)throw new Error("Enter a positive loan and term, with a non-negative rate.");const pay=r===0?p/months:p*r/(1-Math.pow(1+r,-months));return `Estimated monthly payment: ${pay.toFixed(2)}\nTotal of payments: ${(pay*months).toFixed(2)}\nTotal interest: ${(pay*months-p).toFixed(2)}\nPayments: ${months}`;}
+      case "discount": {valid("price","discount");const p=n("price"),d=n("discount");if(p<0||d<0||d>100)throw new Error("Discount must be from 0% to 100% and price cannot be negative.");return `Sale price: ${(p*(1-d/100)).toFixed(2)}\nYou save: ${(p*d/100).toFixed(2)}\nDiscount: ${d}%`;}
+      case "sales-tax": {valid("amount","rate");const a=n("amount"),r=n("rate");if(a<0||r<0)throw new Error("Values cannot be negative.");return `Tax amount: ${(a*r/100).toFixed(2)}\nTotal including tax: ${(a*(1+r/100)).toFixed(2)}`;}
+      case "unit-price": {valid("cost","quantity");if(n("cost")<0||n("quantity")<=0)throw new Error("Enter a non-negative cost and a positive quantity.");return `Unit price: ${(n("cost")/n("quantity")).toFixed(4)} per ${v.unit||"unit"}`;}
+      case "grade": {valid("score","max");if(n("max")<=0||n("score")<0||n("score")>n("max"))throw new Error("Earned marks must be between zero and maximum marks.");const p=n("score")/n("max")*100;const grade=p>=80?"A+":p>=70?"A":p>=60?"A-":p>=50?"B":p>=40?"C":p>=33?"D":"F";return `Percentage: ${p.toFixed(2)}%\nGrade (simple scale): ${grade}`;}
+      case "pythagorean": {valid("a","b");if(n("a")<=0||n("b")<=0)throw new Error("Side lengths must be positive.");return `Hypotenuse: ${Math.hypot(n("a"),n("b")).toFixed(6)}`;}
+      case "triangle-area": {valid("base","height");if(n("base")<=0||n("height")<=0)throw new Error("Base and height must be positive.");return `Triangle area: ${(n("base")*n("height")/2).toFixed(4)} square units`;}
+      case "circle": {valid("radius");if(n("radius")<=0)throw new Error("Radius must be positive.");const r=n("radius");return `Diameter: ${(2*r).toFixed(4)}\nCircumference: ${(2*Math.PI*r).toFixed(4)}\nArea: ${(Math.PI*r*r).toFixed(4)}`;}
+      case "rectangle": {valid("width","height");if(n("width")<=0||n("height")<=0)throw new Error("Width and height must be positive.");return `Area: ${(n("width")*n("height")).toFixed(4)}\nPerimeter: ${(2*(n("width")+n("height"))).toFixed(4)}\nDiagonal: ${Math.hypot(n("width"),n("height")).toFixed(4)}`;}
+      case "speed": {valid("value");const factors={kmh:1,mph:1.609344,ms:3.6};const kph=n("value")*factors[v.from];return `${(kph/factors[v.to]).toFixed(6)} ${v.to==="kmh"?"km/h":v.to==="mph"?"mph":"m/s"}`;}
+      case "data-units": {valid("value");const units={B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4};const bytes=n("value")*units[v.from];return `${(bytes/units[v.to]).toFixed(6)} ${v.to}`;}
+      case "time-duration": {valid("hours","minutes","seconds");const s=n("hours")*3600+n("minutes")*60+n("seconds");if(s<0)throw new Error("Duration cannot be negative.");return `Total seconds: ${s}\nTotal minutes: ${(s/60).toFixed(2)}\nTotal hours: ${(s/3600).toFixed(3)}\nFormatted: ${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ${Math.floor(s%60)}s`;}
+      case "age": {if(!v.birth)throw new Error("Select a date of birth.");const b=new Date(v.birth+"T00:00:00"),now=new Date();if(b>now)throw new Error("Date of birth cannot be in the future.");let y=now.getFullYear()-b.getFullYear(),m=now.getMonth()-b.getMonth(),d=now.getDate()-b.getDate();if(d<0){m--;d+=new Date(now.getFullYear(),now.getMonth(),0).getDate()}if(m<0){y--;m+=12}return `Age: ${y} years, ${m} months, ${d} days`;}
+      case "date-add": {if(!v.date)throw new Error("Select a date.");valid("days");const d=new Date(v.date+"T12:00:00");d.setDate(d.getDate()+Math.trunc(n("days")));return d.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});}
+      case "workdays": {if(!v.start||!v.end)throw new Error("Select both dates.");let d=new Date(v.start+"T12:00:00"),end=new Date(v.end+"T12:00:00");if(d>end)[d,end]=[end,d];const first=d.getTime(),last=end.getTime();let count=0;for(;d<=end;d.setDate(d.getDate()+1)){const day=d.getDay();if(day!==0&&day!==6)count++}return `Weekdays (Monday–Friday): ${count}\nCalendar days, inclusive: ${Math.round((last-first)/86400000)+1}`;}
+      case "week-number": {if(!v.date)throw new Error("Select a date.");const d=new Date(v.date+"T12:00:00"),u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const yearStart=new Date(Date.UTC(u.getUTCFullYear(),0,1));const week=Math.ceil((((u-yearStart)/86400000)+1)/7);return `ISO week: ${week}\nISO week-year: ${u.getUTCFullYear()}\nWeekday: ${d.toLocaleDateString(undefined,{weekday:"long"})}`;}
+      case "timezone": {if(!v.date||!v.zone)throw new Error("Enter a date/time and IANA time zone.");const d=new Date(v.date);if(isNaN(d))throw new Error("Invalid date and time.");try{return new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"long",timeZone:v.zone}).format(d)+`\n\nUTC: ${d.toISOString()}\nTarget zone: ${v.zone}`}catch{throw new Error("That time-zone identifier is not recognized. Try Asia/Dhaka or Europe/London.")}}
+      case "countdown": {if(!v.target)throw new Error("Select a target date and time.");const delta=new Date(v.target)-Date.now();if(!Number.isFinite(delta))throw new Error("Invalid target date.");if(delta<0)return `The target time passed ${Math.abs(delta/86400000).toFixed(2)} days ago.`;const days=Math.floor(delta/86400000),hours=Math.floor(delta%86400000/3600000),mins=Math.floor(delta%3600000/60000),secs=Math.floor(delta%60000/1000);return `${days} days · ${hours} hours · ${mins} minutes · ${secs} seconds remaining`;}
+      case "uuid-validator": return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v.uuid||"")?"Valid UUID format.":"Not a valid UUID v1–v8 format.";
+      case "password-strength": {const p=String(v.password||"");if(!p)throw new Error("Enter a password to check. It is not stored.");let score=0;score+=p.length>=8?1:0;score+=p.length>=12?1:0;score+=/[a-z]/.test(p)&&/[A-Z]/.test(p)?1:0;score+=/\d/.test(p)?1:0;score+=/[^A-Za-z0-9]/.test(p)?1:0;score+=new Set(p).size>=p.length*.7?1:0;const level=score<=2?"Weak":score<=4?"Fair":score<=5?"Good":"Strong";return `Estimated strength: ${level}\nLength: ${p.length} characters\nChecks passed: ${score}/6\n\nThis is a local heuristic, not a security audit. Avoid reusing passwords.`;}
+      case "passphrase": {const list=["amber","anchor","apple","atlas","bamboo","beacon","birch","breeze","canyon","cedar","circle","cloud","comet","coral","crystal","delta","dawn","ember","fern","field","forest","fox","galaxy","garden","glacier","harbor","hazel","honey","island","jasmine","juniper","kettle","lantern","lemon","maple","meadow","meteor","mint","moon","nebula","ocean","olive","orbit","orchid","pebble","pine","planet","plum","quartz","river","rocket","saffron","sail","silver","spruce","star","stone","summer","thunder","tiger","valley","velvet","violet","willow","wind","winter"];const count=Math.max(3,Math.min(8,Math.floor(Number(v.count)||5)));const a=new Uint32Array(count+1);crypto.getRandomValues(a);return Array.from({length:count},(_,i)=>list[a[i]%list.length]).join("-")+"-"+(1000+a[count]%9000);}
+      case "color-contrast": {const a=relativeLuminance(v.foreground),b=relativeLuminance(v.background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return `Contrast ratio: ${ratio.toFixed(2)}:1\nWCAG AA normal text: ${ratio>=4.5?"PASS":"FAIL"}\nWCAG AA large text: ${ratio>=3?"PASS":"FAIL"}\nWCAG AAA normal text: ${ratio>=7?"PASS":"FAIL"}`;}
+      case "gradient": {const a=v.c1,b=v.c2,angle=Math.max(0,Math.min(360,n("angle")));if(!/^#[0-9a-f]{6}$/i.test(a)||!/^#[0-9a-f]{6}$/i.test(b))throw new Error("Choose two valid HEX colours.");return `background: linear-gradient(${angle}deg, ${a}, ${b});`;}
+      case "color-shades": {const h=v.hex;if(!/^#[0-9a-f]{6}$/i.test(h))throw new Error("Enter a six-digit HEX colour.");return [10,20,30,40,50].map(p=>`Lighter ${p}%: ${colorMix(h,"white",p/100)}`).concat([10,20,30,40,50].map(p=>`Darker ${p}%: ${colorMix(h,"black",p/100)}`)).join("\n");}
+      case "box-shadow": {const vals=["x","y","blur","spread","opacity"];valid(...vals);if(n("blur")<0||n("opacity")<0||n("opacity")>1)throw new Error("Blur must be non-negative and opacity must be 0–1.");return `box-shadow: ${n("x")}px ${n("y")}px ${n("blur")}px ${n("spread")}px rgba(0, 0, 0, ${n("opacity")});`;}
+      case "border-radius": {valid("tl","tr","br","bl");return `border-radius: ${n("tl")}px ${n("tr")}px ${n("br")}px ${n("bl")}px;`;}
+      case "mime-lookup": {const ext=String(v.extension||"").trim().replace(/^\./,"").toLowerCase();return EXTRA_MIME[ext]||"Unknown extension. Add a leading dot only if needed; lookup is limited to common types.";}
+      case "file-size": {valid("value");const b=n("value");if(b<0)throw new Error("File size cannot be negative.");return `${b.toLocaleString()} bytes\n${(b/1024).toFixed(3)} KB\n${(b/1024**2).toFixed(4)} MB\n${(b/1024**3).toFixed(6)} GB\n${(b/1000**2).toFixed(4)} MB (decimal)`;}
+      default: return extraTextOperation(id,v.text||"",v);
     }
   }
 
@@ -1098,67 +1440,112 @@
         out.textContent = `Winner: ${pick}`;
       };
     }
+    wireExtraTool(id);
   }
 
-  function match(q) {
-    q = q.toLowerCase().trim();
-    if (!q) return null;
-    let candidates = TOOLS.map(t => {
-      let words = (t.name + " " + t.desc + " " + t.keywords).toLowerCase(), score = 0;
-      if (words.includes(q)) score += 8;
-      for (let w of q.split(/\s+/)) if (words.includes(w)) score += 2;
-      if (/\d+\s*%/.test(q) && t.id === "percentage") score += 20;
-      if (/compress.*image|image.*compress/.test(q) && t.id === "image-compress") score += 20;
-      if (/resize.*image|image.*resize/.test(q) && t.id === "image-resize") score += 20;
-      if (/convert.*image|image.*convert/.test(q) && t.id === "image-convert") score += 20;
-      if (/format.*json|json.*format/.test(q) && t.id === "json") score += 20;
-      if (/password/.test(q) && t.id === "password") score += 20;
-      if (/qr/.test(q) && t.id === "qr") score += 20;
-      if (/uuid/.test(q) && t.id === "uuid") score += 20;
-      if (/jwt/.test(q) && t.id === "jwt") score += 20;
-      return { t, score };
-    }).sort((a, b) => b.score - a.score);
-    return candidates[0].score > 0 ? candidates[0].t : null;
-  }
-
-  function searchResults(q) {
-    let found = match(q);
-    let filtered = TOOLS.filter(t => !state.hidden.includes(t.id) && (`${t.name} ${t.desc} ${t.keywords} ${t.category}`).toLowerCase().includes(q.toLowerCase()));
-    if (found && found.id === "percentage") {
-      let m = q.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|অফ)?\s*(\d+(?:\.\d+)?)/i);
-      if (m) openTool("percentage", { pct: m[1], val: m[2] });
-      else openTool(found.id);
-    } else if (found && q.length > 2 && filtered.length <= 2) {
-      openTool(found.id);
-    } else {
-      category = "All";
-      const about = $("#about");
-      if (about) about.classList.add("hide");
-      $("#hero").classList.remove("hide");
-      setNavActive("home");
-      content.innerHTML = `<div class="tool-browser search-browser"><div class="browser-heading"><div><span class="eyebrow">SEARCH RESULTS</span><h2>Tools matching “${esc(q)}”</h2><p>${filtered.length} matching ${filtered.length === 1 ? "tool" : "tools"} in your toolkit.</p></div></div>${section("Matches", filtered) || `<div class="empty"><strong>No matching tools found.</strong><p>Try a shorter keyword, or browse the categories below.</p></div>`}</div>`;
-      bindCards();
-    }
-  }
-
-  search.oninput = () => {
-    const q = search.value.trim();
-    if (!q) { home(); return; }
-    if (!current) searchResults(q);
+  // Search correction vocabulary is adapted from the supplied BhasaBot local typo rules.
+  const BHASABOT_SEARCH_FIXES = {
+    teh:"the", hte:"the", adn:"and", nad:"and", taht:"that", wiht:"with", wtih:"with", fo:"of", ot:"to", si:"is", ti:"it",
+    waht:"what", whta:"what", hwat:"what", wher:"where", whre:"where", becuase:"because", beacuse:"because", recieve:"receive",
+    beleive:"believe", acheive:"achieve", freind:"friend", freinds:"friends", alot:"a lot", definately:"definitely", definatly:"definitely",
+    seperate:"separate", occured:"occurred", untill:"until", tommorow:"tomorrow", tomorow:"tomorrow", langauge:"language", languge:"language",
+    bengli:"bengali", grammer:"grammar", speling:"spelling", transalte:"translate", trnaslate:"translate", wrod:"word", sentance:"sentence",
+    thier:"their", youre:"you're", dont:"don't", doesnt:"doesn't", didnt:"didn't", cant:"can't", wont:"won't", isnt:"isn't",
+    enviroment:"environment", goverment:"government", independant:"independent", knowlege:"knowledge", neccessary:"necessary", reccomend:"recommend",
+    plz:"please", pls:"please", bcz:"because", u:"you", ur:"your", gud:"good", imge:"image", img:"image", pic:"picture",
+    resoluton:"resolution", reslution:"resolution", resoultion:"resolution", chnage:"change", chage:"change", dowload:"download", dwonload:"download",
+    calclate:"calculate", caculate:"calculate", translat:"translate", grammerly:"grammar", colur:"colour", clour:"colour", backgroud:"background",
+    heigth:"height", widht:"width", heigh:"height", lenght:"length", genrate:"generate", creat:"create", iconn:"icon"
   };
-  $("#clear-search").onclick = () => { search.value = ""; home(); search.focus(); };
-  document.querySelectorAll("[data-home]").forEach(button => button.onclick = () => {
-    search.value = "";
-    category = "All";
-    home();
+  const BHASABOT_BANGLA_FIXES = {"ভূল":"ভুল","ব্যাকরন":"ব্যাকরণ","সাধারন":"সাধারণ","কারন":"কারণ","পরিস্কার":"পরিষ্কার","কিভাবে":"কীভাবে","পড়াশুনা":"পড়াশোনা","মুহুর্ত":"মুহূর্ত","দূর্ঘটনা":"দুর্ঘটনা"};
+  const SEARCH_SYNONYMS = {
+    image:["photo","picture","pic","ছবি","ফটো"], resize:["scale","resolution","dimension","size","pixels","সাইজ"], icon:["app icon","pwa","launcher","favicon"],
+    translate:["translation","meaning","bengali","bangla","ভাষা","অনুবাদ"], grammar:["spelling","typo","proofread","correct","fix","ভুল","বানান"],
+    calculator:["calculate","compute","solve","হিসাব","গণনা"], convert:["converter","change","transform","রূপান্তর"], compress:["shrink","reduce","smaller","কম"],
+    extract:["find","collect","pull"], remove:["delete","strip","clean","clear"], format:["beautify","pretty","indent","tidy"],
+    date:["calendar","দিন","তারিখ"], password:["passphrase","secret","পাসওয়ার্ড"], text:["words","sentence","paragraph","লেখা"]
+  };
+  const SEARCH_STOP_WORDS = new Set(["a","an","the","and","or","to","for","of","my","me","i","how","can","do","does","please","want","need","make","show","give","tool","with","on","in","is","this","that","it","একটি","আমার","কীভাবে","করতে","চাই"]);
+  const normalizeSearch = raw => {
+    let s=String(raw||"").toLocaleLowerCase().normalize("NFKC").replace(/[’‘]/g,"'").replace(/[–—]/g,"-");
+    Object.entries(BHASABOT_BANGLA_FIXES).forEach(([bad,good])=>{s=s.split(bad).join(good)});
+    return s.replace(/[^\p{L}\p{N}%+.#_-]+/gu," ").replace(/\s+/g," ").trim();
+  };
+  function searchTokens(text) { return normalizeSearch(text).split(/[\s_-]+/).filter(Boolean); }
+  function editDistance(a,b) {
+    if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 3;
+    let prev=Array.from({length:b.length+1},(_,i)=>i),cur=[];
+    for(let i=1;i<=a.length;i++){cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));[prev,cur]=[cur,prev]}
+    return prev[b.length];
+  }
+  function correctSearchTokens(tokens) {
+    return tokens.flatMap(token=>{
+      const corrected=BHASABOT_SEARCH_FIXES[token];
+      const exact=corrected?corrected:token;
+      const synonyms=Object.entries(SEARCH_SYNONYMS).filter(([key,values])=>key===exact||values.includes(exact)).map(([key,values])=>[key,...values]).flat();
+      return [...new Set([exact,...synonyms])];
+    });
+  }
+  function scoreTool(t, raw) {
+    const normalized=normalizeSearch(raw);const qTokens=searchTokens(normalized).filter(x=>!SEARCH_STOP_WORDS.has(x));
+    if(!qTokens.length)return 0;
+    const data=normalizeSearch(`${t.name} ${t.desc} ${t.keywords} ${t.category} ${t.id.replace(/-/g," ")}`);
+    const targetTokens=searchTokens(data);let score=data===normalized?45:data.includes(normalized)?22:0;
+    const expanded=correctSearchTokens(qTokens);
+    for(const token of qTokens){
+      let best=0;
+      for(const target of targetTokens){
+        if(target===token)best=Math.max(best,7);
+        else if(target.startsWith(token)||token.startsWith(target))best=Math.max(best,4);
+        else {const d=editDistance(token,target);if(d===1&&token.length>=4)best=Math.max(best,3.8);else if(d===2&&token.length>=7)best=Math.max(best,2.1)}
+      }
+      if(best===0){for(const alt of expanded){if(alt===token)continue;if(targetTokens.includes(alt))best=Math.max(best,4.8);else if(data.includes(alt))best=Math.max(best,2.7)}}
+      score+=best;
+    }
+    if(/^\d+(?:\.\d+)?\s*%/.test(normalized)&&t.id==="percentage")score+=18;
+    if(/192|512|app icon|favicon/.test(normalized)&&["icon-maker","image-resolution","favicon-maker"].includes(t.id))score+=8;
+    if(/bangla|bengali|translate|অনুবাদ|ভাষা/.test(normalized)&&t.id==="bhasabot")score+=12;
+    if(/grammar|spelling|typo|ভুল|বানান/.test(normalized)&&t.id==="bhasabot")score+=10;
+    return score;
+  }
+  function match(q) {
+    return TOOLS.map(t=>({t,score:scoreTool(t,q)})).filter(x=>x.score>0&&!state.hidden.includes(x.t.id)).sort((a,b)=>b.score-a.score||a.t.name.localeCompare(b.t.name));
+  }
+  let lastSearchMatches=[];
+  function searchResults(q) {
+    const query=q.trim();if(!query){home();return}
+    clearCleanup();current=null;
+    const hero=$("#hero");if(hero)hero.classList.add("hide");
+    const about=$("#about");if(about)about.classList.add("hide");
+    setNavActive("home");
+    lastSearchMatches=match(query);
+    const found=lastSearchMatches.map(x=>x.t);
+    content.innerHTML=`<div class="tool-browser search-browser"><div class="browser-heading"><div><span class="eyebrow">SEARCH RESULTS</span><h2>Matching tools</h2><p class="search-result-caption">${found.length} result${found.length===1?"":"s"} for “${esc(query)}”. Search checks names, descriptions, related tasks and common typing mistakes.</p></div></div>${section("Best matches",found)||`<div class="empty"><strong>No matching tools found.</strong><p>Try describing the task in different words, or search in Bangla or English.</p></div>`}</div>`;
+    bindCards();
+  }
+  search.oninput = () => searchResults(search.value);
+  search.onkeydown = event => {
+    if(event.key!=="Enter")return;
+    const matches=match(search.value);
+    if(matches.length){event.preventDefault();const t=matches[0].t;
+      if(t.id==="percentage"){const m=search.value.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|অফ)?\s*(\d+(?:\.\d+)?)/i);openTool(t.id,m?{pct:m[1],val:m[2]}:{});}
+      else openTool(t.id);
+    }
+  };
+  $("#clear-search").onclick = () => { search.value="";home();search.focus(); };
+  document.addEventListener("click",event=>{
+    const suggestion=event.target.closest("[data-suggest]");if(!suggestion)return;
+    search.value=suggestion.dataset.suggest;search.dispatchEvent(new Event("input",{bubbles:true}));search.focus();
   });
+  document.querySelectorAll("[data-home]").forEach(button=>button.onclick=()=>{search.value="";category="All";home();});
+
   $("#favorites-nav").onclick = () => {
+    search.value = "";
     clearCleanup();
     current = null;
     document.title = "Favorites — Multi-tools";
-    $("#hero").classList.add("hide");
-    const about = $("#about");
-    if (about) about.classList.add("hide");
+    const hero = $("#hero"); if (hero) hero.classList.add("hide");
+    const about = $("#about"); if (about) about.classList.add("hide");
     setNavActive("favorites");
     content.innerHTML = `<div class="tool-browser">${section("Your favorites", TOOLS.filter(t => state.favorites.includes(t.id) && !state.hidden.includes(t.id)), "The tools you have starred") || `<div class="empty"><strong>No favorites yet.</strong><p>Open any tool and tap the star to keep it close at hand.</p><button class="btn primary" id="browse-tools">Browse tools</button></div>`}</div>`;
     const browse = $("#browse-tools");
@@ -1166,15 +1553,15 @@
     bindCards();
   };
   $("#settings-nav").onclick = () => {
+    search.value = "";
     clearCleanup();
     current = null;
     document.title = "Settings — Multi-tools";
-    $("#hero").classList.add("hide");
-    const about = $("#about");
-    if (about) about.classList.add("hide");
+    const hero = $("#hero"); if (hero) hero.classList.add("hide");
+    const about = $("#about"); if (about) about.classList.add("hide");
     setNavActive("settings");
     const hiddenCount = state.hidden.length;
-    content.innerHTML = `<div class="settings-view"><div class="settings-heading"><span class="eyebrow">PREFERENCES</span><h2>Make it yours</h2><p>Simple controls for this browser and this device.</p></div><div class="settings-grid"><section class="panel settings-card"><div class="settings-icon">◐</div><h3>Appearance</h3><p>Choose a theme that feels comfortable to use.</p><div class="row"><button class="btn ${state.theme === "dark" ? "primary" : ""}" id="theme-dark" aria-pressed="${state.theme === "dark"}">Dark</button><button class="btn ${state.theme === "light" ? "primary" : ""}" id="theme-light" aria-pressed="${state.theme === "light"}">Light</button></div></section><section class="panel settings-card"><div class="settings-icon">⌑</div><h3>Hidden tools</h3><p>${hiddenCount ? `${hiddenCount} tool${hiddenCount === 1 ? " is" : "s are"} currently hidden from your dashboard.` : "You have not hidden any tools."}</p><button class="btn" id="showhidden" ${hiddenCount ? "" : "disabled"}>Restore hidden tools</button></section><section class="panel settings-card"><div class="settings-icon">⌫</div><h3>Reset preferences</h3><p>Clear saved favorites, pins, hidden tools and recently used items. Your notes and to-do data are not affected.</p><button class="btn subtle-danger" id="reset">Reset preferences</button></section><section class="panel settings-card"><div class="settings-icon">◈</div><h3>Privacy & storage</h3><p>Preferences, notes and tasks are kept locally in your browser. Multi-tools does not require an account.</p><span class="settings-status"><span class="status-dot"></span> Local-first mode</span></section></div><p class="small settings-footnote">Settings apply only to this browser. Clearing browser storage may remove locally saved data.</p></div>`;
+    content.innerHTML = `<div class="settings-view"><div class="settings-heading"><span class="eyebrow">PREFERENCES</span><h2>Make it yours</h2><p>Simple controls for this browser and this device.</p></div><div class="settings-grid"><section class="panel settings-card"><div class="settings-icon">◐</div><h3>Appearance</h3><p>Choose a background theme. The website accent stays green.</p><div class="row"><button class="btn ${state.theme === "dark" ? "primary" : ""}" id="theme-dark" aria-pressed="${state.theme === "dark"}">Dark</button><button class="btn ${state.theme === "light" ? "primary" : ""}" id="theme-light" aria-pressed="${state.theme === "light"}">Light</button></div></section><section class="panel settings-card"><div class="settings-icon">⌑</div><h3>Hidden tools</h3><p>${hiddenCount ? `${hiddenCount} tool${hiddenCount === 1 ? " is" : "s are"} currently hidden from your dashboard.` : "You have not hidden any tools."}</p><button class="btn" id="showhidden" ${hiddenCount ? "" : "disabled"}>Restore hidden tools</button></section><section class="panel settings-card"><div class="settings-icon">⌫</div><h3>Reset preferences</h3><p>Clear saved favorites, pins, hidden tools and recently used items. Your notes and to-do data are not affected.</p><button class="btn subtle-danger" id="reset">Reset preferences</button></section><section class="panel settings-card"><div class="settings-icon">◈</div><h3>Privacy & storage</h3><p>Preferences, notes and tasks are kept locally in your browser. Multi-tools does not require an account.</p><span class="settings-status"><span class="status-dot"></span> Local-first mode</span></section></div><p class="small settings-footnote">Settings apply only to this browser. Clearing browser storage may remove locally saved data.</p></div>`;
     $("#theme-dark").onclick = () => { state.theme = "dark"; save(); applyTheme(); $("#settings-nav").click(); };
     $("#theme-light").onclick = () => { state.theme = "light"; save(); applyTheme(); $("#settings-nav").click(); };
     $("#reset").onclick = () => { if (confirm("Reset favorites, pins, hidden tools and recent history?")) { state = { ...DEFAULT_STATE }; save(); home(); } };
