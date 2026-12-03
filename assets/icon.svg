@@ -1,1 +1,205 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="30" fill="#263b60"/><path d="M64 20 75 53 108 64 75 75 64 108 53 75 20 64 53 53Z" fill="#b8ceff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    <!-- Background Edge Grunge Filter -->
+    <filter id="grunge-border" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" seed="12" result="noise"/>
+      <feColorMatrix type="matrix" values="
+        0.33 0.33 0.33 0 0
+        0.33 0.33 0.33 0 0
+        0.33 0.33 0.33 0 0
+        0    0    0    1 0" in="noise" result="grayNoise"/>
+      <feComponentTransfer in="grayNoise" result="contrastNoise">
+        <feFuncR type="linear" slope="2.2" intercept="-0.4"/>
+        <feFuncG type="linear" slope="2.2" intercept="-0.4"/>
+        <feFuncB type="linear" slope="2.2" intercept="-0.4"/>
+      </feComponentTransfer>
+      <feGaussianBlur in="contrastNoise" stdDeviation="6" result="softNoise"/>
+    </filter>
+
+    <!-- Heavy Dark Aura behind Foreground Elements -->
+    <filter id="dark-aura" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology operator="dilate" radius="24" in="SourceAlpha" result="dilated"/>
+      <feGaussianBlur stdDeviation="28" in="dilated" result="blurred"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="5" result="auraNoise"/>
+      <feDisplacementMap in="blurred" in2="auraNoise" scale="18" xChannelSelector="R" yChannelSelector="G" result="distortedAura"/>
+      <feComponentTransfer in="distortedAura" result="darkenedAura">
+        <feFuncA type="linear" slope="1.35" intercept="-0.08"/>
+      </feComponentTransfer>
+      <feFlood flood-color="#141414" result="darkColor"/>
+      <feComposite in="darkColor" in2="darkenedAura" operator="in"/>
+    </filter>
+
+    <!-- Subtle Depth Shadow for White Gear & Wrench -->
+    <filter id="icon-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Gradients for Gear & Wrench -->
+    <linearGradient id="metal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f2f4f7"/>
+      <stop offset="100%" stop-color="#dfe4ea"/>
+    </linearGradient>
+
+    <!-- Gradients for Green Swoosh -->
+    <linearGradient id="swoosh-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#17c954"/>
+      <stop offset="50%" stop-color="#22e066"/>
+      <stop offset="100%" stop-color="#0eb849"/>
+    </linearGradient>
+
+    <!-- Gradients for the 4 Green Tiles -->
+    <linearGradient id="tile-bright" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#25db64"/>
+      <stop offset="100%" stop-color="#13b54b"/>
+    </linearGradient>
+
+    <linearGradient id="tile-deep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#12a847"/>
+      <stop offset="100%" stop-color="#097a31"/>
+    </linearGradient>
+
+    <!-- Radial Mask for Vignette Frame -->
+    <radialGradient id="vignette-mask-grad" cx="50%" cy="50%" r="58%">
+      <stop offset="68%" stop-color="#000000"/>
+      <stop offset="88%" stop-color="#888888"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </radialGradient>
+
+    <mask id="frame-mask">
+      <rect width="1000" height="1000" fill="url(#vignette-mask-grad)"/>
+    </mask>
+
+    <!-- Mask to cut the wrench outline cleanly out of the gear -->
+    <mask id="gear-cutout-mask">
+      <rect width="1000" height="1000" fill="#ffffff"/>
+      <!-- Thickened wrench silhouette in black to create the dark gap between wrench and gear -->
+      <path d="M 730 278 C 685 233, 610 233, 565 278 C 530 313, 522 365, 540 410 L 252 630 C 234 644, 232 670, 248 686 C 264 702, 290 700, 304 682 L 592 462 C 637 480, 689 472, 724 437 C 769 392, 769 317, 730 278 Z" 
+            fill="#000000" stroke="#000000" stroke-width="26" stroke-linejoin="round"/>
+    </mask>
+
+    <!-- Reusable Gear + Wrench + Swoosh + Tiles Group for Dark Aura -->
+    <g id="main-emblem-silhouette">
+      <circle cx="430" cy="480" r="225"/>
+      <path d="M 730 278 C 685 233, 610 233, 565 278 C 530 313, 522 365, 540 410 L 252 630 C 234 644, 232 670, 248 686 C 264 702, 290 700, 304 682 L 592 462 C 637 480, 689 472, 724 437 C 769 392, 769 317, 730 278 Z"/>
+      <path d="M 275 495 C 125 565, 95 665, 225 695 C 335 720, 525 655, 695 535 C 835 435, 895 315, 795 275 C 745 255, 675 265, 635 280"/>
+      <rect x="546" y="498" width="265" height="265" rx="28"/>
+    </g>
+  </defs>
+
+  <!-- Base White Background -->
+  <rect width="1000" height="1000" fill="#ffffff"/>
+
+  <!-- Distressed Outer Edge Border -->
+  <g mask="url(#frame-mask)">
+    <rect width="1000" height="1000" fill="#2a2a2a" filter="url(#grunge-border)"/>
+    <!-- Subtle inner border frame line -->
+    <rect x="28" y="28" width="944" height="944" fill="none" stroke="#1a1a1a" stroke-width="18" opacity="0.45" filter="url(#grunge-border)"/>
+  </g>
+
+  <!-- Soft Dark Cloud/Aura Behind the Entire Emblem -->
+  <use href="#main-emblem-silhouette" filter="url(#dark-aura)"/>
+  <use href="#main-emblem-silhouette" fill="#181818" opacity="0.88" filter="url(#dark-aura)"/>
+
+  <!-- 1. GREEN ORBITAL SWOOSH (Back Segment behind Wrench & Tiles) -->
+  <path d="M 642 282 
+           C 728 258, 825 272, 838 326 
+           C 852 385, 775 478, 658 552
+           L 645 535
+           C 748 468, 814 388, 802 338
+           C 791 294, 712 282, 642 282 Z" 
+        fill="url(#swoosh-grad)"/>
+
+  <!-- 2. WHITE GEAR (Masked so the Wrench cuts cleanly across it) -->
+  <g mask="url(#gear-cutout-mask)" filter="url(#icon-shadow)">
+    <!-- Gear Body & 8 Teeth -->
+    <g transform="translate(432, 480)">
+      <!-- Teeth -->
+      <g fill="url(#metal-grad)">
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(0)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(45)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(90)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(135)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(180)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(225)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(270)"/>
+        <rect x="-34" y="-236" width="68" height="54" rx="10" transform="rotate(315)"/>
+      </g>
+      <!-- Outer Ring & Inner Cutout -->
+      <path fill="url(#metal-grad)" fill-rule="evenodd" 
+            d="M 0 -196 A 196 196 0 1 0 0 196 A 196 196 0 1 0 0 -196 Z 
+               M 0 -114 A 114 114 0 1 1 0 114 A 114 114 0 1 1 0 -114 Z"/>
+    </g>
+  </g>
+
+  <!-- 3. GREEN ORBITAL SWOOSH (Front Left Loop wrapping over Gear & under Wrench) -->
+  <path d="M 275 492 
+           C 145 552, 92 638, 152 684 
+           C 214 732, 382 702, 542 618 
+           L 536 606 
+           C 386 678, 232 700, 178 660 
+           C 128 622, 172 548, 275 492 Z" 
+        fill="url(#swoosh-grad)"/>
+
+  <!-- 4. WHITE WRENCH -->
+  <g filter="url(#icon-shadow)">
+    <path fill="url(#metal-grad)" d="
+      M 738 294
+      L 672 360
+      L 618 346
+      L 604 292
+      L 670 226
+      C 622 214, 570 228, 536 262
+      C 502 296, 492 346, 508 390
+      L 246 614
+      C 232 626, 228 646, 238 660
+      C 248 674, 272 674, 294 662
+      L 562 454
+      C 608 472, 662 462, 698 426
+      C 734 390, 748 338, 738 294 Z"/>
+  </g>
+
+  <!-- 5. FOUR GREEN APP TILES (Bottom Right 2x2 Grid) -->
+  <g transform="translate(546, 498)">
+    <!-- Top-Left Tile: Plus (+) -->
+    <g>
+      <rect x="0" y="0" width="122" height="122" rx="22" fill="url(#tile-bright)"/>
+      <!-- Plus Icon -->
+      <path d="M 61 36 V 86 M 36 61 H 86" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/>
+    </g>
+
+    <!-- Top-Right Tile: Code (</>) -->
+    <g transform="translate(136, 0)">
+      <rect x="0" y="0" width="122" height="122" rx="22" fill="url(#tile-deep)"/>
+      <!-- </> Icon -->
+      <g stroke="#ffffff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <polyline points="42,46 25,61 42,76"/>
+        <polyline points="80,46 97,61 80,76"/>
+        <line x1="66" y1="42" x2="56" y2="80"/>
+      </g>
+    </g>
+
+    <!-- Bottom-Left Tile: Image / Mountain & Sun -->
+    <g transform="translate(0, 136)">
+      <rect x="0" y="0" width="122" height="122" rx="22" fill="url(#tile-bright)"/>
+      <!-- Sun -->
+      <circle cx="45" cy="43" r="9.5" fill="#ffffff"/>
+      <!-- Mountains -->
+      <path d="M 24 86 L 51 55 L 69 74 L 81 61 L 99 86 Z" fill="#ffffff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Bottom-Right Tile: Document / Lines -->
+    <g transform="translate(136, 136)">
+      <rect x="0" y="0" width="122" height="122" rx="22" fill="url(#tile-deep)"/>
+      <!-- Rounded Document Card -->
+      <rect x="33" y="29" width="56" height="64" rx="10" fill="#ffffff"/>
+      <!-- Document Text Lines -->
+      <g stroke="#0e943e" stroke-width="6.5" stroke-linecap="round">
+        <line x1="45" y1="46" x2="77" y2="46"/>
+        <line x1="45" y1="61" x2="77" y2="61"/>
+        <line x1="45" y1="76" x2="67" y2="76"/>
+      </g>
+    </g>
+  </g>
+</svg>
+
