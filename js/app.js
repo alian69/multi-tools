@@ -3,12 +3,36 @@
     content = $("#content"),
     search = $("#search");
   const KEY = "multitools.v1";
-  let state = { favorites: [], hidden: [], pinned: [], recent: [], theme: "dark" };
-  try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+  const DEFAULT_STATE = { favorites: [], hidden: [], pinned: [], recent: [], theme: "dark" };
+  let state = { ...DEFAULT_STATE };
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+      state = { ...DEFAULT_STATE, ...stored };
+    }
+  } catch {}
+  ["favorites", "hidden", "pinned", "recent"].forEach(key => {
+    if (!Array.isArray(state[key])) state[key] = [];
+    state[key] = [...new Set(state[key].filter(value => typeof value === "string"))];
+  });
+  if (state.theme !== "light" && state.theme !== "dark") state.theme = "dark";
   let category = "All", current = null, activeCleanup = null;
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const applyTheme = () => {
+    document.documentElement.dataset.theme = state.theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = state.theme === "light" ? "#f4f7fc" : "#0b1220";
+  };
+  const setNavActive = active => {
+    document.querySelectorAll(".navbtn").forEach(button => {
+      const isActive = button.dataset.nav === active;
+      button.classList.toggle("active", isActive);
+      button.setAttribute("aria-current", isActive ? "page" : "false");
+    });
+  };
+  applyTheme();
 
   // Safe recursive-descent math parser (no Function() or eval())
   function safeEvalMath(expr) {
@@ -266,28 +290,49 @@
   }
 
   function card(t) {
-    return `<article class="tool-card" data-tool="${t.id}"><button class="star ${state.favorites.includes(t.id) ? "active" : ""}" data-star="${t.id}" aria-label="Favorite">${state.favorites.includes(t.id) ? "★" : "☆"}</button><span class="emoji">${t.emoji}</span><h3>${t.name}</h3><p>${t.desc}</p></article>`;
+    const favorite = state.favorites.includes(t.id);
+    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><span class="card-open">Open tool <span aria-hidden="true">↗</span></span></article>`;
   }
 
-  function section(title, items) {
+  function section(title, items, subtitle = "") {
     if (!items.length) return "";
-    return `<section class="section"><div class="section-head"><h2>${title}</h2></div><div class="grid">${items.map(card).join("")}</div></section>`;
+    return `<section class="section"><div class="section-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p class="section-subtitle">${esc(subtitle)}</p>` : ""}</div><span class="section-count">${items.length} ${items.length === 1 ? "tool" : "tools"}</span></div><div class="grid">${items.map(card).join("")}</div></section>`;
   }
 
   function home() {
     clearCleanup();
     current = null;
+    document.title = "Multi-tools — Your lightweight digital toolkit";
     $("#hero").classList.remove("hide");
-    let all = TOOLS.filter(t => !state.hidden.includes(t.id));
-    let cats = ["All", ...new Set(all.map(t => t.category))];
-    content.innerHTML = `<div class="category-row">${cats.map(c => `<button class="chip ${c === category ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>${section("Pinned tools", all.filter(t => state.pinned.includes(t.id)))}${section("Favorites", all.filter(t => state.favorites.includes(t.id)))}${section("Recently used", all.filter(t => state.recent.includes(t.id)))}${section("Popular tools", all.filter(t => t.popular))}${section(category === "All" ? "Explore tools" : category, all.filter(t => category === "All" || t.category === category))}`;
+    const about = $("#about");
+    if (about) about.classList.remove("hide");
+    setNavActive("home");
+    const all = TOOLS.filter(t => !state.hidden.includes(t.id));
+    const categories = ["All", ...new Set(all.map(t => t.category))];
+    const categoryButtons = categories.map(name => {
+      const count = name === "All" ? all.length : all.filter(t => t.category === name).length;
+      return `<button class="chip ${name === category ? "active" : ""}" data-cat="${esc(name)}" aria-pressed="${name === category}">${esc(name)}<span class="chip-count">${count}</span></button>`;
+    }).join("");
+    const hasPersonal = state.pinned.length || state.favorites.length || state.recent.length;
+    const personal = hasPersonal
+      ? `<div class="dashboard-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h2>Pick up where you left off</h2></div><span class="muted">Saved on this device</span></div>${section("Pinned", all.filter(t => state.pinned.includes(t.id)))}${section("Favorites", all.filter(t => state.favorites.includes(t.id)))}${section("Recently used", all.filter(t => state.recent.includes(t.id)))}`
+      : `<div class="welcome-note"><span class="welcome-icon" aria-hidden="true">✦</span><div><strong>Your workspace is ready.</strong><p>Star tools you use often, or pin them here for quick access. Your choices stay in this browser.</p></div></div>`;
+    content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">THE TOOLKIT</span><h2>Find the right tool</h2><p>Browse by category or open a tool directly from search.</p></div><span class="inventory-pill"><strong>${all.length}</strong> available</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${personal}${section("Popular tools", all.filter(t => t.popular), "A few useful places to start")}${section(category === "All" ? "Explore every tool" : `${category} tools`, all.filter(t => category === "All" || t.category === category), "Small, focused utilities for everyday tasks")}</div>`;
     bindCards();
   }
 
   function bindCards() {
-    content.querySelectorAll("[data-tool]").forEach(el => el.onclick = e => {
-      if (e.target.closest("[data-star]")) return;
-      openTool(el.dataset.tool);
+    content.querySelectorAll("[data-tool]").forEach(el => {
+      el.onclick = e => {
+        if (e.target.closest("[data-star]")) return;
+        openTool(el.dataset.tool);
+      };
+      el.onkeydown = e => {
+        if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-star]")) {
+          e.preventDefault();
+          openTool(el.dataset.tool);
+        }
+      };
     });
     content.querySelectorAll("[data-star]").forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -303,7 +348,7 @@
   }
 
   function toolHead(t) {
-    return `<div class="tool-top"><button class="back" id="back">← Back</button><div><h2>${t.emoji} ${t.name}</h2><p>${t.desc}</p></div></div>`;
+    return `<div class="tool-top"><button class="back" id="back" type="button"><span aria-hidden="true">←</span> All tools</button><div class="tool-heading-copy"><span class="eyebrow">${esc(t.category.toUpperCase())} TOOL</span><h2>${t.emoji} ${esc(t.name)}</h2><p>${esc(t.desc)}</p></div></div>`;
   }
 
   function field(id, label, placeholder = "", type = "text", value = "") {
@@ -329,8 +374,12 @@
     current = id;
     state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 8);
     save();
+    document.title = `${t.name} — Multi-tools`;
     $("#hero").classList.add("hide");
-    let html = toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="row"><button class="btn" id="fav-tool">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool">${state.pinned.includes(id) ? "Unpin" : "Pin"}</button><button class="btn" id="hide-tool">Hide tool</button></div>`;
+    const about = $("#about");
+    if (about) about.classList.add("hide");
+    setNavActive("");
+    const html = toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><span class="small">Keep your workspace organized</span><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide tool</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to a Multi-tools server.</p></div>`;
     content.innerHTML = `<div class="tool-view">${html}</div>`;
     $("#back").onclick = home;
     $("#fav-tool").onclick = () => toggle("favorites", id);
@@ -1083,29 +1132,68 @@
       openTool(found.id);
     } else {
       category = "All";
-      content.innerHTML = section("Matching tools", filtered) + (!filtered.length ? `<div class="empty">No matching tools. Try another phrase or browse categories.</div>` : "");
+      const about = $("#about");
+      if (about) about.classList.add("hide");
+      $("#hero").classList.remove("hide");
+      setNavActive("home");
+      content.innerHTML = `<div class="tool-browser search-browser"><div class="browser-heading"><div><span class="eyebrow">SEARCH RESULTS</span><h2>Tools matching “${esc(q)}”</h2><p>${filtered.length} matching ${filtered.length === 1 ? "tool" : "tools"} in your toolkit.</p></div></div>${section("Matches", filtered) || `<div class="empty"><strong>No matching tools found.</strong><p>Try a shorter keyword, or browse the categories below.</p></div>`}</div>`;
       bindCards();
     }
   }
 
   search.oninput = () => {
-    let q = search.value;
+    const q = search.value.trim();
     if (!q) { home(); return; }
-    searchResults(q);
+    if (!current) searchResults(q);
   };
   $("#clear-search").onclick = () => { search.value = ""; home(); search.focus(); };
-  document.querySelectorAll("[data-home]").forEach(b => b.onclick = home);
+  document.querySelectorAll("[data-home]").forEach(button => button.onclick = () => {
+    search.value = "";
+    category = "All";
+    home();
+  });
   $("#favorites-nav").onclick = () => {
     clearCleanup();
-    category = "All";
-    content.innerHTML = section("Favorites", TOOLS.filter(t => state.favorites.includes(t.id) && !state.hidden.includes(t.id))) || `<div class="empty">No favorites yet. Tap ☆ on a tool to save it.</div>`;
+    current = null;
+    document.title = "Favorites — Multi-tools";
+    $("#hero").classList.add("hide");
+    const about = $("#about");
+    if (about) about.classList.add("hide");
+    setNavActive("favorites");
+    content.innerHTML = `<div class="tool-browser">${section("Your favorites", TOOLS.filter(t => state.favorites.includes(t.id) && !state.hidden.includes(t.id)), "The tools you have starred") || `<div class="empty"><strong>No favorites yet.</strong><p>Open any tool and tap the star to keep it close at hand.</p><button class="btn primary" id="browse-tools">Browse tools</button></div>`}</div>`;
+    const browse = $("#browse-tools");
+    if (browse) browse.onclick = () => { search.value = ""; home(); };
     bindCards();
   };
   $("#settings-nav").onclick = () => {
     clearCleanup();
-    content.innerHTML = `<section class="section"><h2>Settings</h2><div class="panel"><p>Preferences are stored in this browser only.</p><button class="btn" id="reset">Reset preferences</button><button class="btn" id="showhidden">Show hidden tools</button><p class="small">Reset clears favorites, pins, hidden tools, recents and dashboard preferences.</p></div></section>`;
-    $("#reset").onclick = () => { if (confirm("Reset saved preferences?")) { state = { favorites: [], hidden: [], pinned: [], recent: [], theme: "dark" }; save(); home(); } };
-    $("#showhidden").onclick = () => { state.hidden = []; save(); home(); };
+    current = null;
+    document.title = "Settings — Multi-tools";
+    $("#hero").classList.add("hide");
+    const about = $("#about");
+    if (about) about.classList.add("hide");
+    setNavActive("settings");
+    const hiddenCount = state.hidden.length;
+    content.innerHTML = `<div class="settings-view"><div class="settings-heading"><span class="eyebrow">PREFERENCES</span><h2>Make it yours</h2><p>Simple controls for this browser and this device.</p></div><div class="settings-grid"><section class="panel settings-card"><div class="settings-icon">◐</div><h3>Appearance</h3><p>Choose a theme that feels comfortable to use.</p><div class="row"><button class="btn ${state.theme === "dark" ? "primary" : ""}" id="theme-dark" aria-pressed="${state.theme === "dark"}">Dark</button><button class="btn ${state.theme === "light" ? "primary" : ""}" id="theme-light" aria-pressed="${state.theme === "light"}">Light</button></div></section><section class="panel settings-card"><div class="settings-icon">⌑</div><h3>Hidden tools</h3><p>${hiddenCount ? `${hiddenCount} tool${hiddenCount === 1 ? " is" : "s are"} currently hidden from your dashboard.` : "You have not hidden any tools."}</p><button class="btn" id="showhidden" ${hiddenCount ? "" : "disabled"}>Restore hidden tools</button></section><section class="panel settings-card"><div class="settings-icon">⌫</div><h3>Reset preferences</h3><p>Clear saved favorites, pins, hidden tools and recently used items. Your notes and to-do data are not affected.</p><button class="btn subtle-danger" id="reset">Reset preferences</button></section><section class="panel settings-card"><div class="settings-icon">◈</div><h3>Privacy & storage</h3><p>Preferences, notes and tasks are kept locally in your browser. Multi-tools does not require an account.</p><span class="settings-status"><span class="status-dot"></span> Local-first mode</span></section></div><p class="small settings-footnote">Settings apply only to this browser. Clearing browser storage may remove locally saved data.</p></div>`;
+    $("#theme-dark").onclick = () => { state.theme = "dark"; save(); applyTheme(); $("#settings-nav").click(); };
+    $("#theme-light").onclick = () => { state.theme = "light"; save(); applyTheme(); $("#settings-nav").click(); };
+    $("#reset").onclick = () => { if (confirm("Reset favorites, pins, hidden tools and recent history?")) { state = { ...DEFAULT_STATE }; save(); home(); } };
+    $("#showhidden").onclick = () => { state.hidden = []; save(); $("#settings-nav").click(); };
   };
+
+  // Quick keyboard access: / or Ctrl/⌘ + K focuses search; Escape clears it.
+  document.addEventListener("keydown", event => {
+    const target = event.target;
+    const typing = target && (target.matches("input, textarea, select") || target.isContentEditable);
+    if ((event.key === "/" && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) {
+      event.preventDefault();
+      if (current) home();
+      search.focus();
+    } else if (event.key === "Escape" && document.activeElement === search) {
+      search.value = "";
+      home();
+      search.blur();
+    }
+  });
   home();
 })();
