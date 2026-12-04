@@ -25,7 +25,7 @@
     : entry && typeof entry.id === "string" ? { id: entry.id, at: Number(entry.at) || 0 } : null
   ).filter(Boolean);
   if (state.theme !== "light" && state.theme !== "dark") state.theme = "dark";
-  let category = "All", current = null, activeCleanup = null;
+  let category = "All", current = null, activeCleanup = null, helpReturnNode = null;
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -399,7 +399,7 @@
   }
 
   function updateLibraryNav() {
-    const counts = { recent: state.recent.filter(entry => !state.hidden.includes(entry.id)).length, favorites: state.favorites.filter(id => !state.hidden.includes(id)).length, pinned: state.pinned.filter(id => !state.hidden.includes(id)).length };
+    const counts = { all: TOOLS.filter(tool => !state.hidden.includes(tool.id)).length, recent: state.recent.filter(entry => !state.hidden.includes(entry.id)).length, favorites: state.favorites.filter(id => !state.hidden.includes(id)).length, pinned: state.pinned.filter(id => !state.hidden.includes(id)).length };
     Object.entries(counts).forEach(([key, value]) => { const el = $(`#${key}-count`); if (el) el.textContent = String(value); });
     document.querySelectorAll('[data-library]').forEach(button => {
       const active = button.dataset.library === activeLibraryTab;
@@ -409,11 +409,12 @@
   }
 
   function showLibraryTab(tab, record = true) {
-    if (!['recent', 'favorites', 'pinned'].includes(tab)) return;
+    if (!['all', 'recent', 'favorites', 'pinned'].includes(tab)) return;
     if (record) pushRoute('library', { tab });
-    document.body.classList.remove('bhasabot-mode');
-    clearCleanup(); current = null; activeLibraryTab = tab; search.value = '';
-    const labels = { recent: 'Recently opened', favorites: 'Favorites', pinned: 'Pinned tools' };
+    document.body.classList.remove('bhasabot-mode', 'tool-mode');
+    helpReturnNode = null; clearCleanup(); current = null; activeLibraryTab = tab; search.value = '';
+    const labels = { all: 'All tools', recent: 'Recently opened', favorites: 'Favorites', pinned: 'Pinned tools' };
+    if (tab === 'all') { category = 'All'; home(); activeLibraryTab = 'all'; document.title = 'All tools — Multi-tools'; updateLibraryNav(); return; }
     const allVisible = TOOLS.filter(t => !state.hidden.includes(t.id));
     let cards = ''; let emptyTitle = ''; let emptyDescription = '';
     if (tab === 'recent') {
@@ -435,8 +436,8 @@
   }
 
   function home() {
-    clearCleanup();
-    document.body.classList.remove('bhasabot-mode');
+    clearCleanup(); helpReturnNode = null;
+    document.body.classList.remove('bhasabot-mode', 'tool-mode');
     current = null;
     document.title = "Multi-tools — Your everyday toolkit";
     const hero = $("#hero"); if (hero) hero.classList.add("hide");
@@ -448,7 +449,7 @@
       const count = name === "All" ? all.length : all.filter(t => t.category === name).length;
       return `<button class="chip ${name === category ? "active" : ""}" data-cat="${esc(name)}" aria-pressed="${name === category}">${esc(name)}<span class="chip-count">${count}</span></button>`;
     }).join("");
-    activeLibraryTab = "";
+    activeLibraryTab = category === "All" ? "all" : "";
     const visible = all.filter(t => category === "All" || t.category === category);
     content.innerHTML = `<div class="tool-browser"><div class="browser-heading"><div><span class="eyebrow">TOOL LIBRARY</span><h1 class="library-title">Browse tools</h1></div><span class="inventory-pill"><strong>${visible.length}</strong> / ${all.length}</span></div><div class="category-row" aria-label="Filter tools by category">${categoryButtons}</div>${section(category === "All" ? "All tools" : `${category} tools`, visible)}</div>`;
     bindCards();
@@ -456,34 +457,35 @@
     updateLibraryNav();
   }
 
+  let cardsDelegated = false;
   function bindCards() {
-    content.querySelectorAll("[data-tool]").forEach(el => {
-      el.onclick = e => {
-        if (e.target.closest("[data-star]")) return;
-        openTool(el.dataset.tool);
-      };
-      el.onkeydown = e => {
-        if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-star]")) {
-          e.preventDefault();
-          openTool(el.dataset.tool);
-        }
-      };
+    if (cardsDelegated) return;
+    cardsDelegated = true;
+    content.addEventListener('click', event => {
+      const star = event.target.closest('[data-star]');
+      if (star) {
+        event.stopPropagation();
+        const id = star.dataset.star;
+        state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id];
+        save();
+        if (activeLibraryTab && activeLibraryTab !== 'all') showLibraryTab(activeLibraryTab, false); else home();
+        return;
+      }
+      const categoryButton = event.target.closest('[data-cat]');
+      if (categoryButton) { category = categoryButton.dataset.cat; home(); return; }
+      const toolCard = event.target.closest('[data-tool]');
+      if (toolCard) openTool(toolCard.dataset.tool);
     });
-    content.querySelectorAll("[data-star]").forEach(b => b.onclick = e => {
-      e.stopPropagation();
-      let id = b.dataset.star;
-      state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id];
-      save();
-      if (activeLibraryTab) showLibraryTab(activeLibraryTab, false); else home();
-    });
-    content.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => {
-      category = b.dataset.cat;
-      home();
+    content.addEventListener('keydown', event => {
+      const toolCard = event.target.closest('[data-tool]');
+      if (toolCard && (event.key === 'Enter' || event.key === ' ') && !event.target.closest('[data-star]')) {
+        event.preventDefault(); openTool(toolCard.dataset.tool);
+      }
     });
   }
 
   function toolHead(t) {
-    return `<div class="tool-top"><button class="back" id="back" type="button"><span aria-hidden="true">←</span> All tools</button><div class="tool-heading-copy"><span class="eyebrow">${esc(t.category.toUpperCase())} TOOL</span><h2>${t.emoji} ${esc(t.name)}</h2><p>${esc(t.desc)}</p></div></div>`;
+    return `<div class="tool-top"><button class="back" id="back" type="button"><span aria-hidden="true">←</span> All tools</button><div class="tool-heading-copy"><span class="eyebrow">${esc(t.category.toUpperCase())} TOOL</span><h2>${t.emoji} ${esc(t.name)}</h2><p>${esc(t.desc)}</p></div><button class="tool-help-button" id="tool-help" type="button" aria-label="About this tool and how to use it" title="About this tool">?</button></div>`;
   }
 
   function field(id, label, placeholder = "", type = "text", value = "") {
@@ -494,6 +496,10 @@
     return `<label for="${id}">${label}</label><textarea id="${id}" placeholder="${esc(placeholder)}"></textarea>`;
   }
 
+  const CODE_LANGUAGES = [
+    ['javascript','JavaScript'],['typescript','TypeScript'],['python','Python'],['java','Java'],['kotlin','Kotlin'],['c','C'],['cpp','C++'],['csharp','C#'],['go','Go'],['rust','Rust'],['php','PHP'],['ruby','Ruby'],['swift','Swift'],['dart','Dart'],['sql','SQL'],['html','HTML'],['css','CSS'],['json','JSON'],['xml','XML'],['yaml','YAML'],['markdown','Markdown'],['bash','Bash / Shell'],['powershell','PowerShell'],['lua','Lua'],['r','R'],['plaintext','Plain text']
+  ].map(([id,name])=>({id,name}));
+
   function buttons(...items) {
     return `<div class="row">${items.map(x => `<button class="btn" data-action="${x}">${x}</button>`).join("")}</div>`;
   }
@@ -502,7 +508,256 @@
     return `<button class="btn" id="${id}" type="button">Copy output</button>`;
   }
 
+  function showToast(message) {
+    let host = document.getElementById('app-toast');
+    if (!host) { host = document.createElement('div'); host.id = 'app-toast'; host.className = 'app-toast'; host.setAttribute('role','status'); host.setAttribute('aria-live','polite'); document.body.appendChild(host); }
+    host.textContent = String(message || ''); host.classList.add('visible');
+    clearTimeout(showToast.timer); showToast.timer = setTimeout(() => host.classList.remove('visible'), 2600);
+  }
+
+  function showConfirm(message, onConfirm) {
+    const overlay = document.createElement('div'); overlay.className = 'custom-dialog-backdrop';
+    overlay.innerHTML = `<section class="custom-dialog" role="dialog" aria-modal="true" aria-labelledby="custom-dialog-title"><span class="eyebrow">CONFIRM ACTION</span><h2 id="custom-dialog-title">Please confirm</h2><p>${esc(message)}</p><div class="row"><button type="button" class="btn" data-dialog-cancel>Cancel</button><button type="button" class="btn primary" data-dialog-confirm>Confirm</button></div></section>`;
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = event => { if (event.key === 'Escape') close(); };
+    overlay.addEventListener('click', event => { if (event.target === overlay || event.target.closest('[data-dialog-cancel]')) close(); });
+    overlay.querySelector('[data-dialog-confirm]').onclick = () => { close(); if (typeof onConfirm === 'function') onConfirm(); };
+    document.addEventListener('keydown', onKey); document.body.appendChild(overlay); overlay.querySelector('[data-dialog-cancel]').focus();
+  }
+
+  function dispatchControlChange(element) {
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Replace browser-rendered form controls with site-owned UI where the
+  // platform permits it. The OS file chooser remains protected by design.
+  function upgradeCustomControls(root) {
+    if (!root.dataset.customSelectDismissBound) {
+      root.dataset.customSelectDismissBound = '1';
+      root.addEventListener('pointerdown', event => {
+        if (event.target.closest('.custom-select')) return;
+        root.querySelectorAll('.custom-select.open').forEach(other => {
+          other.classList.remove('open');
+          other.querySelector('.custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+    root.querySelectorAll('select:not([data-customized])').forEach(select => {
+      select.dataset.customized = '1';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'custom-select';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'custom-select-trigger';
+      button.setAttribute('aria-haspopup', 'listbox');
+      button.setAttribute('aria-expanded', 'false');
+      const menu = document.createElement('div');
+      menu.className = 'custom-select-menu';
+      menu.setAttribute('role', 'listbox');
+      if (select.id) menu.id = `${select.id}-custom-listbox`;
+      button.setAttribute('aria-controls', menu.id || '');
+
+      const optionButtons = [];
+      [...select.options].forEach(option => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'custom-select-option';
+        item.setAttribute('role', 'option');
+        item.dataset.value = option.value;
+        item.textContent = option.textContent;
+        item.disabled = option.disabled;
+        item.addEventListener('click', () => {
+          if (item.disabled) return;
+          select.value = option.value;
+          dispatchControlChange(select);
+          closeMenu();
+          button.focus();
+        });
+        menu.appendChild(item);
+        optionButtons.push(item);
+      });
+
+      const sync = () => {
+        const option = select.options[select.selectedIndex];
+        button.replaceChildren();
+        const text = document.createElement('span');
+        text.textContent = option?.textContent || 'Choose an option';
+        const chevron = document.createElement('span');
+        chevron.className = 'custom-select-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.textContent = '⌄';
+        button.append(text, chevron);
+        optionButtons.forEach(item => {
+          item.setAttribute('aria-selected', String(item.dataset.value === select.value));
+          item.tabIndex = item.dataset.value === select.value ? 0 : -1;
+        });
+        button.disabled = select.disabled;
+        wrapper.classList.toggle('disabled', select.disabled);
+      };
+      const closeMenu = () => {
+        wrapper.classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+      };
+      const openMenu = (focusSelected = true) => {
+        root.querySelectorAll('.custom-select.open').forEach(other => {
+          other.classList.remove('open');
+          other.querySelector('.custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+        wrapper.classList.add('open');
+        button.setAttribute('aria-expanded', 'true');
+        if (focusSelected) (optionButtons.find(item => item.dataset.value === select.value && !item.disabled) || optionButtons.find(item => !item.disabled))?.focus();
+      };
+      button.addEventListener('click', () => wrapper.classList.contains('open') ? closeMenu() : openMenu());
+      button.addEventListener('keydown', event => {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+          event.preventDefault();
+          if (!wrapper.classList.contains('open')) openMenu();
+        }
+      });
+      menu.addEventListener('keydown', event => {
+        const enabled = optionButtons.filter(item => !item.disabled);
+        const currentIndex = enabled.indexOf(document.activeElement);
+        let next = currentIndex;
+        if (event.key === 'Escape') { event.preventDefault(); closeMenu(); button.focus(); return; }
+        if (event.key === 'ArrowDown') next = Math.min(enabled.length - 1, currentIndex + 1);
+        else if (event.key === 'ArrowUp') next = Math.max(0, currentIndex - 1);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = enabled.length - 1;
+        else return;
+        event.preventDefault();
+        enabled[next]?.focus();
+      });
+      wrapper.addEventListener('focusout', () => {
+        window.setTimeout(() => { if (!wrapper.contains(document.activeElement)) closeMenu(); }, 0);
+      });
+      select.addEventListener('change', sync);
+      select.classList.add('native-select-source');
+      const parent = select.parentNode;
+      parent.insertBefore(wrapper, select);
+      wrapper.append(button, menu, select);
+      sync();
+    });
+
+    // Keep native file inputs as the secure bridge to the platform picker,
+    // but completely replace their visible browser-generated presentation.
+    root.querySelectorAll('#workspace input[type="file"]:not([data-customized])').forEach(input => {
+      input.dataset.customized = '1';
+      const associatedLabel = input.id
+        ? [...root.querySelectorAll('label[for]')].find(label => label.htmlFor === input.id)
+        : null;
+      const labelText = associatedLabel?.textContent?.trim() || input.dataset.buttonLabel || 'Choose file';
+      const anchor = associatedLabel || input;
+      const parent = anchor.parentNode;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'custom-file-control';
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'custom-file-trigger';
+      trigger.textContent = labelText;
+      trigger.setAttribute('aria-label', labelText);
+      const filename = document.createElement('span');
+      filename.className = 'custom-file-name';
+      filename.setAttribute('aria-live', 'polite');
+      filename.textContent = 'No file selected';
+      trigger.addEventListener('click', () => input.click());
+      input.classList.add('visually-hidden', 'custom-file-source');
+      input.tabIndex = -1;
+      input.setAttribute('aria-hidden', 'true');
+      input.addEventListener('change', () => {
+        const files = [...(input.files || [])];
+        filename.textContent = files.length === 0 ? 'No file selected' : files.length === 1 ? files[0].name : `${files.length} files selected`;
+        wrapper.classList.toggle('has-file', files.length > 0);
+      });
+      parent.insertBefore(wrapper, anchor);
+      if (associatedLabel) associatedLabel.remove();
+      wrapper.append(trigger, filename, input);
+
+      const dropZone = wrapper.closest('.filedrop');
+      if (dropZone) {
+        dropZone.addEventListener('dragover', event => { event.preventDefault(); dropZone.classList.add('drop-active'); });
+        dropZone.addEventListener('dragleave', event => { if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('drop-active'); });
+        dropZone.addEventListener('drop', event => {
+          event.preventDefault();
+          dropZone.classList.remove('drop-active');
+          const files = event.dataTransfer?.files;
+          if (!files?.length) return;
+          try {
+            const transfer = new DataTransfer();
+            [...files].forEach(file => transfer.items.add(file));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          } catch {
+            showToast('This browser does not support assigning dropped files. Use Choose file instead.');
+          }
+        });
+      }
+    });
+
+    root.querySelectorAll('#workspace input[type="date"], #workspace input[type="datetime-local"]').forEach(input => {
+      if(input.dataset.customized) return;
+      const originalType=input.type; input.dataset.dateType=originalType; input.dataset.customized='1'; input.type='text'; input.readOnly=true; input.placeholder=originalType==='date'?'Choose a date':'Choose date and time'; input.classList.add('custom-date-input'); input.setAttribute('aria-haspopup','dialog');
+      const wrapper=document.createElement('div');wrapper.className='custom-date-wrap';const parent=input.parentNode;parent.insertBefore(wrapper,input);wrapper.appendChild(input);
+      const trigger=document.createElement('button');trigger.type='button';trigger.className='custom-date-trigger';trigger.setAttribute('aria-label','Open calendar');trigger.textContent='▦';wrapper.appendChild(trigger);
+      const panel=document.createElement('div');panel.className='custom-date-panel';panel.hidden=true;wrapper.appendChild(panel);
+      let cursor=new Date();
+      const toIso=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const render=()=>{
+        const year=cursor.getFullYear(),month=cursor.getMonth(),first=new Date(year,month,1),days=new Date(year,month+1,0).getDate(),offset=first.getDay();
+        const current=input.value?input.value.slice(0,10):''; const time=input.value.includes('T')?input.value.split('T')[1].slice(0,5):'12:00';
+        panel.innerHTML=`<div class="custom-calendar-head"><button type="button" data-month="-1" aria-label="Previous month">‹</button><strong>${cursor.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button type="button" data-month="1" aria-label="Next month">›</button></div><div class="custom-calendar-grid custom-calendar-weekdays">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="custom-calendar-grid">${Array.from({length:offset},()=>'<span></span>').join('')}${Array.from({length:days},(_,i)=>{const date=toIso(year,month,i+1);return `<button type="button" data-day="${date}" class="${date===current?'selected':''}">${i+1}</button>`;}).join('')}</div>${originalType==='datetime-local'?`<label class="custom-time-label">Time <input type="text" class="custom-time-value" value="${esc(time)}" inputmode="numeric" maxlength="5" placeholder="HH:MM"></label><div class="row"><button type="button" class="btn primary custom-date-apply">Apply</button><button type="button" class="btn custom-date-today">Today</button></div>`:''}`;
+        panel.querySelectorAll('[data-month]').forEach(btn=>btn.onclick=()=>{cursor=new Date(year,month+Number(btn.dataset.month),1);render();});
+        panel.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>{const date=btn.dataset.day;if(originalType==='date'){input.value=date;dispatchControlChange(input);panel.hidden=true;}else{const timeField=panel.querySelector('.custom-time-value');input.dataset.pendingDate=date;input.dataset.pendingTime=timeField?.value||'12:00';panel.querySelectorAll('[data-day]').forEach(b=>b.classList.toggle('selected',b===btn));}});
+        const today=panel.querySelector('.custom-date-today');if(today)today.onclick=()=>{const now=new Date();cursor=new Date(now.getFullYear(),now.getMonth(),1);render();const day=panel.querySelector(`[data-day="${toIso(now.getFullYear(),now.getMonth(),now.getDate())}"]`);day?.click();};
+        const apply=panel.querySelector('.custom-date-apply');if(apply)apply.onclick=()=>{const date=input.dataset.pendingDate||input.value.slice(0,10)||toIso(year,month,first.getDate());const time=panel.querySelector('.custom-time-value')?.value||input.dataset.pendingTime||'12:00';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){showToast('Enter time in 24-hour HH:MM format.');return;}input.value=`${date}T${time}`;dispatchControlChange(input);panel.hidden=true;};
+      };
+      trigger.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){const raw=input.value.slice(0,10).split('-').map(Number);if(raw.length===3&&raw.every(Number.isFinite))cursor=new Date(raw[0],raw[1]-1,1);render();}};
+      input.addEventListener('click',()=>trigger.click());
+    });
+
+    root.querySelectorAll('#workspace input[type="color"]').forEach(input=>{
+      if(input.dataset.customized)return;input.dataset.customized='1';input.type='text';input.classList.add('custom-color-input');input.removeAttribute('style');input.maxLength=7;input.placeholder='#16A36A';
+      const wrapper=document.createElement('div');wrapper.className='custom-color-wrap';const parent=input.parentNode;parent.insertBefore(wrapper,input);wrapper.appendChild(input);
+      const swatches=document.createElement('div');swatches.className='custom-color-swatches';['#0B1220','#FFFFFF','#16A36A','#087C49','#2C6BED','#E34B4B','#F3B63F','#8B5CF6','#14B8A6','#F472B6','#64748B','#111827'].forEach(color=>{const b=document.createElement('button');b.type='button';b.title=color;b.setAttribute('aria-label',`Set colour ${color}`);b.style.setProperty('--swatch',color);b.onclick=()=>{input.value=color;dispatchControlChange(input);};swatches.appendChild(b);});wrapper.appendChild(swatches);
+    });
+  }
+
+  function toolHelpCopy(tool) {
+    const custom = {
+      'scientific-calculator': {what:'A keypad-driven scientific calculator with a two-line display, angle modes, secondary SHIFT functions, trigonometry, powers, roots, logarithms, factorials and answer memory.',steps:['Choose DEG, RAD or GRA for angle calculations.','Tap the calculator keys to build an expression. SHIFT and HYP expose alternate operations.','Press = to evaluate. Use Ans or the memory keys to reuse a result.'],limits:'This is an FX-95MS-inspired web implementation, not a certified emulator. It does not reproduce every hardware mode or all 244 functions.'},
+      'bhasabot': {what:'A full-screen Bangla–English translator, offline dictionary explorer and spelling/grammar correction workspace.',steps:['Open the Translate tab and choose Auto-Detect, EN → BN or BN → EN. Enter text and select Auto Hybrid or Offline Only before translating.','Open the Typo & Grammar Fixer tab, choose a language mode, enter text and select Catch Mistakes & Auto-Fix. Review the corrections before replacing the original.','Use the offline dictionary button to look up English or Bangla words and phrases.'],limits:'Auto Hybrid may send text to Google Translate or MyMemory for translation and LanguageTool for grammar checks. Offline Only uses the included local dictionary and rules, so results may be less complete. Do not submit sensitive text when using online services.'},
+      'code-studio': {what:'A local editor and syntax-coloured source viewer for 26 programming, scripting, configuration and markup languages.',steps:['Choose a language or open a local source file. The editor recognises extensions for common source files.','Edit in the left-hand editor; the line gutter, character count and highlighted source view update locally.','Use Preview for HTML, CSS, SVG, Markdown, JSON and XML. Save downloads the current source with the selected extension.'],limits:'The editor does not bundle interpreters or compilers. Python, Java, C/C++, Rust and similar languages are displayed as source; they are not executed.'},
+      'fileinfo': {what:'Reads the metadata exposed by the browser File API, inspects file signature bytes and can calculate a SHA-256 checksum for smaller files.',steps:['Select one local file.','Review the file name, extension, reported and inferred MIME type, byte sizes, modification timestamps, signature bytes, and available text/image/audio/video details.','Choose Calculate SHA-256 for a checksum, or Copy all details to copy the report.'],limits:'For browser security, the full device path, creation time and some internal document metadata are not exposed. Very large files are not hashed to avoid excessive memory use.'},
+      'html-viewer': {what:'Reads HTML source and displays a sandboxed local preview with scripts disabled.',steps:['Open an HTML file or paste markup.','Choose Run safe preview.','Review the rendered page and source below it.'],limits:'Scripts and external resources are blocked in the preview.'},
+      'svg-viewer': {what:'Loads SVG markup or a local SVG file, sanitizes active and external content, then displays the vector image.',steps:['Open an SVG file or paste SVG markup.','Choose Render SVG.','Review the preview and basic document information.'],limits:'Scripts, embedded foreign content and external resource references are removed.'},
+      'markdown-viewer': {what:'Renders a local Markdown document as formatted headings, lists, links, quotes and code blocks.',steps:['Paste Markdown or open a .md file.','The preview updates as you edit.','Copy the original source when needed.'],limits:'The renderer supports common Markdown features; it does not load remote extensions.'},
+      'temperature': {what:'Converts temperatures between Celsius, Fahrenheit and Kelvin.',steps:['Enter a temperature value.','Select the source and target units.','Run the conversion to see the converted temperature.'],limits:'Values below absolute zero are rejected.'},
+      'length-converter': {what:'Converts common metric and imperial length units.',steps:['Enter a distance.','Choose the original and target units.','Read the result and its equivalent in metres.'],limits:'Uses exact standard unit factors for the supported units.'},
+      'pressure-converter': {what:'Converts pressure values between Pa, kPa, bar, psi and atm.',steps:['Enter a pressure value.','Choose source and target units.','Run the conversion.'],limits:'The result is a unit conversion; it does not determine whether a pressure is safe for a particular system.'},
+      'percentage-change': {what:'Calculates the absolute and percentage change between an original value and a new value.',steps:['Enter the original value.','Enter the new value.','Run the calculation to see the direction and percentage change.'],limits:'A percentage change from an original value of zero is undefined.'},
+      'color-converter': {what:'Converts a HEX colour into RGB, RGBA and HSL CSS notation.',steps:['Enter a 3- or 6-digit HEX value.','Run the conversion.','Copy the desired representation from the result.'],limits:'Supports opaque HEX colours; alpha-channel HEX is not included.'},
+      'color-mixer': {what:'Blends two HEX colours and reports the resulting colour.',steps:['Choose the first and second colours.','Set how much of the second colour to blend in.','Run the mixer to see the HEX and RGB results.'],limits:'Uses a simple sRGB channel blend, not perceptual colour-space mixing.'},
+      'css-specificity': {what:'Estimates a CSS selector’s ID, class and element specificity tuple.',steps:['Enter one CSS selector.','Run the checker.','Read the tuple in ID, class/attribute/pseudo-class, element/pseudo-element order.'],limits:'The lightweight parser does not fully evaluate all nested selector-list rules such as :is(), :not() and :has().' },
+      'http-status': {what:'Looks up commonly used HTTP response status codes and their meanings.',steps:['Enter a three-digit status code.','Run the lookup.','Read the phrase and status category.'],limits:'This reference includes common codes, not every registered or extension status code.'}
+    };
+    return custom[tool.id] || {what:tool.desc,steps:['Enter or select the information requested by the tool.','Choose the action button to process the input.','Review the result and use Copy or Download when available.'],limits:'The tool runs in this browser. Some functions may rely on browser capabilities and cannot access restricted device or operating-system information.'};
+  }
+
+  function showToolHelp(id, record = true) {
+    const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
+    if(record)pushRoute('help',{id});
+    if(!helpReturnNode)helpReturnNode=content.firstElementChild;
+    helpReturnNode?.classList.add('hide');
+    current=id;activeLibraryTab='';document.body.classList.add('tool-mode');document.body.classList.remove('bhasabot-mode');
+    const guide=toolHelpCopy(tool);
+    const oldHelp=content.querySelector('.tool-help-view');if(oldHelp)oldHelp.remove();
+    content.insertAdjacentHTML('beforeend',`<div class="tool-help-view"><div class="tool-help-top"><button class="back" id="help-back" type="button">← Back to ${esc(tool.name)}</button><span class="eyebrow">TOOL GUIDE</span></div><div class="tool-help-content"><span class="help-tool-icon">${tool.emoji}</span><h1>About ${esc(tool.name)}</h1><p class="help-intro">${esc(guide.what)}</p><section><h2>How to use it</h2><ol>${guide.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></section><section><h2>What it can do</h2><p>${esc(tool.desc)} This tool is part of the local-first Multi-tools workspace and does not require an account.</p></section><section><h2>Limits and privacy</h2><p>${esc(guide.limits)} Inputs stay in this browser unless the tool explicitly states that an external service is used.</p></section></div></div>`);
+    document.title=`About ${tool.name} — Multi-tools`;
+    $('#help-back').onclick=goBackInApp;
+  }
+
   function openTool(id, params = {}, options = {}) {
+    helpReturnNode = null;
     clearCleanup();
     let t = TOOLS.find(x => x.id === id);
     if (!t) return;
@@ -513,6 +768,7 @@
     }
     current = id; activeLibraryTab = '';
     document.body.classList.toggle('bhasabot-mode', id === 'bhasabot');
+    document.body.classList.toggle('tool-mode', id !== 'bhasabot');
     document.title = `${t.name} — Multi-tools`;
     const hero = $("#hero"); if (hero) hero.classList.add("hide");
     const about = $("#about"); if (about) about.classList.add("hide");
@@ -521,10 +777,12 @@
       ? "BhasaBot may contact Google Translate, MyMemory and LanguageTool for live translation or grammar checks. Its built-in dictionary and rule-based fallback can work offline."
       : "This tool processes your inputs in this browser. Files and text are not uploaded to a Multi-tools server.";
     const html = id === 'bhasabot'
-      ? `<div class="bhasabot-fullscreen-view"><div class="bhasabot-fullscreen-bar"><button class="back" id="back" type="button">← Back</button><strong>BhasaBot</strong><span>Bangla ⇄ English</span></div><iframe class="bhasabot-frame" src="./bhasabot.html" title="BhasaBot Bangla and English translator and grammar fixer" loading="eager" referrerpolicy="no-referrer"></iframe></div>`
+      ? `<div class="bhasabot-fullscreen-view"><div class="bhasabot-fullscreen-bar"><button class="back" id="back" type="button">← Back</button><strong>BhasaBot</strong><span>Bangla ⇄ English</span><button class="tool-help-button" id="tool-help" type="button" aria-label="About BhasaBot and how to use it">?</button></div><iframe class="bhasabot-frame" src="./bhasabot.html" title="BhasaBot Bangla and English translator and grammar fixer" loading="eager" referrerpolicy="no-referrer"></iframe></div>`
       : toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p>${esc(privacyCopy)}</p></div>`;
     content.innerHTML = id === 'bhasabot' ? html : `<div class="tool-view">${html}</div>`;
+    if (id !== 'bhasabot') upgradeCustomControls(content);
     const backButton = $('#back'); if (backButton) backButton.onclick = goBackInApp;
+    const helpButton = $('#tool-help'); if (helpButton) helpButton.onclick = () => showToolHelp(id);
     const favButton = $("#fav-tool"); if (favButton) favButton.onclick = () => toggle("favorites", id);
     const pinButton = $("#pin-tool"); if (pinButton) pinButton.onclick = () => toggle("pinned", id);
     const hideButton = $("#hide-tool"); if (hideButton) hideButton.onclick = () => { state.hidden = [...state.hidden, id]; save(); pushRoute('home', {}, true); search.value = ''; home(); };
@@ -540,16 +798,28 @@
   function renderTool(id, p) {
     switch (id) {
       case "scientific-calculator":
-        return `<div class="scientific-calculator"><div class="scientific-display"><label for="scientific-expression">Expression</label><input id="scientific-expression" class="field" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="sin(30) + sqrt(16)"><output id="scientific-result" aria-live="polite">0</output><p id="scientific-status" class="small">Degrees mode · Use sin, cos, tan, ln, log, sqrt, ^, ! and π</p></div><div class="scientific-mode-row"><label for="scientific-angle">Angle mode</label><select id="scientific-angle" class="field"><option value="deg">Degrees (DEG)</option><option value="rad">Radians (RAD)</option></select><button class="btn" id="scientific-ans" type="button">Ans</button></div><div class="scientific-keys" aria-label="Scientific calculator keys">${[
-          ['2nd','2nd','mode'],['π','pi','key'],['e','e','key'],['C','clear','danger'],['⌫','backspace','danger'],
-          ['sin','sin(','key'],['cos','cos(','key'],['tan','tan(','key'],['(','(','key'],[')',' )','key'],
-          ['sin⁻¹','asin(','key'],['cos⁻¹','acos(','key'],['tan⁻¹','atan(','key'],['√','sqrt(','key'],['x²','^2','key'],
-          ['ln','ln(','key'],['log','log(','key'],['10ˣ','10^(','key'],['xʸ','^','key'],['n!','!','key'],
-          ['7','7','num'],['8','8','num'],['9','9','num'],['÷','/','op'],['%','%','op'],
-          ['4','4','num'],['5','5','num'],['6','6','num'],['×','*','op'],['−','-','op'],
-          ['1','1','num'],['2','2','num'],['3','3','num'],['+','+','op'],['=','=','equals'],
-          ['±','negate','op'],['0','0','num'],['.','.','num'],['exp','exp(','key'],['Ans','ans','key']
-        ].map(([label,value,kind])=>`<button type="button" class="scientific-key ${kind}" data-sci="${esc(value.trim())}">${label}</button>`).join('')}</div></div>`;
+        return `<div class="fx95-calculator" aria-label="FX-95MS style scientific calculator">
+          <div class="fx95-brand"><div><strong>CASIO</strong><span>fx-95MS · S-V.P.A.M.</span></div><small>2nd edition · Scientific</small></div>
+          <div class="fx95-lcd" role="status" aria-live="polite">
+            <div class="fx95-indicators" id="scientific-indicators">COMP&nbsp;&nbsp; DEG</div>
+            <div class="fx95-expression" id="scientific-expression">0</div>
+            <output class="fx95-result" id="scientific-result">0</output>
+          </div>
+          <div class="fx95-angle-row" aria-label="Angle mode"><button class="fx95-angle active" data-angle="deg" type="button">DEG</button><button class="fx95-angle" data-angle="rad" type="button">RAD</button><button class="fx95-angle" data-angle="gra" type="button">GRA</button><span id="scientific-status">Ready</span></div>
+          <div class="fx95-keys" aria-label="Scientific calculator keypad">${[
+            ['SHIFT','shift','modifier'],['ALPHA','alpha','modifier'],['MODE','mode','modifier'],['HYP','hyp','function'],['ON','clear','power'],
+            ['x⁻¹','1/(','function','x!'],['nCr','ncr(','function'],['Pol(','pol(','function'],['x³','^3','function'],['DEL','backspace','delete'],
+            ['a b/c','frac(','function'],['√','sqrt(','function'],['x²','^2','function'],['xʸ','^','function'],['log','log(','function','10ˣ'],
+            ['(−)','negate','operator'],[',',',','operator'],['hyp','hyp','function'],['sin','sin(','function','sin⁻¹'],['cos','cos(','function','cos⁻¹'],
+            ['tan','tan(','function','tan⁻¹'],['ln','ln(','function','eˣ'],['nPr','npr(','function'],['(','(','operator'],[')',' )','operator'],
+            ['RCL','mr','memory'],['STO','sto','memory'],['M−','mminus','memory'],['M+','mplus','memory'],['MRC','mrc','memory'],
+            ['7','7','number'],['8','8','number'],['9','9','number'],['÷','/','operator'],['AC','clear','power'],
+            ['4','4','number'],['5','5','number'],['6','6','number'],['×','*','operator'],['−','-','operator'],
+            ['1','1','number'],['2','2','number'],['3','3','number'],['+','+','operator'],['Ans','ans','memory'],
+            ['0','0','number'],['.','.','number'],['×10ˣ','*10^','function'],['π','pi','function'],['=','=','equals']
+          ].map(([label,value,kind,shift])=>`<button type="button" class="fx95-key ${kind}" data-sci="${esc(value.trim())}" ${shift ? `data-shift="${esc(shift)}"` : ''}>${label}${shift ? `<small>${esc(shift)}</small>` : ''}</button>`).join('')}</div>
+          <p class="fx95-footnote">FX-95MS-inspired layout · Local calculation engine · No on-screen keyboard</p>
+        </div>`;
       case "svg-viewer":
         return `<div class="filedrop"><label for="svg-file">Choose SVG file</label><input id="svg-file" type="file" accept=".svg,image/svg+xml"></div><label for="svg-source">SVG markup</label><textarea id="svg-source" spellcheck="false" placeholder="Paste SVG markup here…"></textarea><div class="row"><button class="btn primary" id="svg-render" type="button">Render SVG</button><button class="btn" id="svg-clear" type="button">Clear</button></div><div id="svg-preview" class="viewer-preview svg-preview" aria-label="SVG preview"><span class="small">Your SVG preview will appear here.</span></div><div class="result" id="svg-info"></div>`;
       case "html-viewer":
@@ -558,6 +828,22 @@
         return `<div class="filedrop"><label for="markdown-file">Open a Markdown file</label><input id="markdown-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></div><label for="markdown-source">Markdown source</label><textarea id="markdown-source" spellcheck="false" placeholder="# Your document\n\nWrite or paste Markdown here…"></textarea><div class="row"><button class="btn primary" id="markdown-render" type="button">Render Markdown</button><button class="btn" id="markdown-copy" type="button">Copy source</button><button class="btn" id="markdown-clear" type="button">Clear</button></div><article id="markdown-preview" class="markdown-preview"><p class="small">Formatted Markdown will appear here.</p></article>`;
       case "json-tree-viewer":
         return `<label for="json-tree-source">JSON data</label><textarea id="json-tree-source" spellcheck="false" placeholder='{"name":"Alian","tools":["calculator","viewer"]}'></textarea><div class="row"><button class="btn primary" id="json-tree-render" type="button">Build JSON tree</button><button class="btn" id="json-tree-clear" type="button">Clear</button></div><div id="json-tree-output" class="json-tree-output"></div>`;
+      case "code-studio":
+        return `<div class="code-studio">
+          <div class="code-studio-toolbar"><label class="code-language-label" for="code-language">Language</label><select id="code-language" class="field">${CODE_LANGUAGES.map(item=>`<option value="${item.id}">${item.name}</option>`).join('')}</select><label class="code-open-button" for="code-file">Open file</label><input id="code-file" class="visually-hidden" type="file"><button class="btn" id="code-copy" type="button">Copy</button><button class="btn" id="code-save" type="button">Save</button><button class="btn" id="code-format" type="button">Format</button></div>
+          <div class="code-editor-label"><span>Editor</span><span id="code-count">1 line · 0 characters</span></div>
+          <div class="code-editor-shell"><pre class="code-gutter" id="code-gutter" aria-hidden="true">1</pre><textarea id="code-studio-source" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Code editor" placeholder="Write or paste your code here…"></textarea></div>
+          <div class="code-view-tabs"><button class="btn active" id="code-source-tab" type="button">Highlighted source</button><button class="btn" id="code-preview-tab" type="button">Preview</button><span id="code-preview-note">Local syntax viewer</span></div>
+          <pre class="code-syntax-view" id="code-source-view"><code id="code-studio-highlight"></code></pre>
+          <div class="code-preview-wrap hide" id="code-preview-wrap"><iframe id="code-studio-frame" class="code-studio-frame hide" title="Safe local code preview" sandbox=""></iframe><div id="code-studio-rendered" class="code-studio-rendered"></div></div>
+          <p class="small">Editor, syntax colouring and supported previews run locally. Python, Java, C/C++, Rust and other compiled or runtime-based languages are shown as source; this static website does not bundle their runtimes.</p>
+        </div>`;
+      case "json-formatter":
+        return `<label for="json-format-source">JSON input</label><textarea id="json-format-source" spellcheck="false" placeholder='{"name":"Alian","tools":["calculator","viewer"]}'></textarea><div class="row"><button class="btn primary" id="json-format-pretty" type="button">Format</button><button class="btn" id="json-format-minify" type="button">Minify</button><button class="btn" id="json-format-validate" type="button">Validate</button><button class="btn" id="json-format-clear" type="button">Clear</button></div><div class="result" id="json-format-output">Enter JSON to validate or format it.</div>`;
+      case "text-diff":
+        return `<div class="field-grid"><div><label for="diff-a">Original text</label><textarea id="diff-a" placeholder="Paste the original version…"></textarea></div><div><label for="diff-b">Updated text</label><textarea id="diff-b" placeholder="Paste the updated version…"></textarea></div></div><div class="row"><button class="btn primary" id="diff-run" type="button">Compare versions</button><button class="btn" id="diff-clear" type="button">Clear</button></div><div id="diff-summary" class="diff-summary"></div><div id="diff-output" class="diff-output"></div>`;
+      case "base64-tool":
+        return `<label for="base64-source">Text or Base64</label><textarea id="base64-source" spellcheck="false" placeholder="Enter UTF-8 text or Base64 data…"></textarea><div class="row"><button class="btn primary" id="base64-encode" type="button">Encode to Base64</button><button class="btn" id="base64-decode" type="button">Decode Base64</button><button class="btn" id="base64-clear" type="button">Clear</button></div><div class="result" id="base64-output"></div>`;
       case "text-inspector":
         return `<label for="text-inspector-source">Text to inspect</label><textarea id="text-inspector-source" placeholder="Paste text here…"></textarea><div id="text-inspector-output" class="result">Enter text to see its details.</div>`;
       case "calculator":
@@ -604,7 +890,7 @@
       case "lorem":
         return field("n", "Paragraphs (1–20)", "3", "number", "3") + `<div class="row"><button class="btn primary" id="calc">Generate</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "fileinfo":
-        return `<div class="filedrop"><input type="file" id="file"><p class="small">Inspect file metadata locally without uploading.</p></div><div class="result" id="out"></div>`;
+        return `<div class="filedrop filedrop-large"><label for="file">Choose a file to inspect</label><input type="file" id="file"><p class="small">Metadata is inspected locally. Nothing is uploaded.</p></div><div class="row"><button class="btn" id="fileinfo-hash" type="button" disabled>Calculate SHA-256</button><button class="btn" id="fileinfo-copy" type="button" disabled>Copy all details</button></div><div class="fileinfo-grid" id="fileinfo-grid"><div class="empty"><strong>No file selected</strong><p>Select a file to inspect its available metadata.</p></div></div><p class="small fileinfo-limit">Browsers do not expose a file’s full device path, creation time or every internal document property. Details shown are the metadata the browser safely makes available.</p>`;
 
       // New tools UI
       case "qr":
@@ -684,7 +970,15 @@
     "file-size": [{id:"value",label:"Size in bytes",type:"number",placeholder:"1048576"}],
     "uuid-validator": [{id:"uuid",label:"UUID",placeholder:"550e8400-e29b-41d4-a716-446655440000"}],
     "password-strength": [{id:"password",label:"Password to check (not saved)",type:"password",placeholder:"Enter a password"}],
-    "passphrase": [{id:"count",label:"Number of words (3–8)",type:"number",value:"5"}]
+    "passphrase": [{id:"count",label:"Number of words (3–8)",type:"number",value:"5"}],
+    "temperature": [{id:"value",label:"Temperature",type:"number",placeholder:"25"},{id:"from",label:"Convert from",type:"select",options:[["C","Celsius (°C)"],["F","Fahrenheit (°F)"],["K","Kelvin (K)"]]},{id:"to",label:"Convert to",type:"select",options:[["F","Fahrenheit (°F)"],["C","Celsius (°C)"],["K","Kelvin (K)"]]}],
+    "length-converter": [{id:"value",label:"Length",type:"number",placeholder:"100"},{id:"from",label:"From unit",type:"select",options:[["m","Metres (m)"],["km","Kilometres (km)"],["cm","Centimetres (cm)"],["mm","Millimetres (mm)"],["in","Inches (in)"],["ft","Feet (ft)"],["yd","Yards (yd)"],["mi","Miles (mi)"]]},{id:"to",label:"To unit",type:"select",options:[["cm","Centimetres (cm)"],["m","Metres (m)"],["km","Kilometres (km)"],["mm","Millimetres (mm)"],["in","Inches (in)"],["ft","Feet (ft)"],["yd","Yards (yd)"],["mi","Miles (mi)"]]}],
+    "pressure-converter": [{id:"value",label:"Pressure",type:"number",placeholder:"1"},{id:"from",label:"From unit",type:"select",options:[["Pa","Pascal (Pa)"],["kPa","Kilopascal (kPa)"],["bar","Bar"],["psi","Pound per square inch (psi)"],["atm","Atmosphere (atm)"]]},{id:"to",label:"To unit",type:"select",options:[["kPa","Kilopascal (kPa)"],["Pa","Pascal (Pa)"],["bar","Bar"],["psi","Pound per square inch (psi)"],["atm","Atmosphere (atm)"]]}],
+    "percentage-change": [{id:"old",label:"Original value",type:"number",placeholder:"80"},{id:"new",label:"New value",type:"number",placeholder:"100"}],
+    "color-converter": [{id:"hex",label:"HEX colour",placeholder:"#16A36A",value:"#16A36A"}],
+    "color-mixer": [{id:"a",label:"First colour",type:"color",value:"#16a36a"},{id:"b",label:"Second colour",type:"color",value:"#2c6bed"},{id:"amount",label:"Second colour amount (%)",type:"number",value:"50"}],
+    "css-specificity": [{id:"selector",label:"CSS selector",placeholder:"#app .tool-card:hover h2"}],
+    "http-status": [{id:"code",label:"HTTP status code",type:"number",placeholder:"404"}]
   };
 
   function extraFieldMarkup(item) {
@@ -835,9 +1129,9 @@
     const values=extraValues();
     const text=()=>$("#extra-text")?.value||"";
     const fileInput=$("#extra-file");
-    let selectedFile=null, selectedImage=null, iconBlobs={}, faviconBlobs={};
+    let selectedFile=null, selectedImage=null, iconBlobs={}, faviconBlobs={}, previewUrl=null;
     if(fileInput) fileInput.onchange=async()=>{
-      selectedFile=fileInput.files?.[0]||null; selectedImage=null; iconBlobs={}; faviconBlobs={};
+      selectedFile=fileInput.files?.[0]||null; selectedImage=null; iconBlobs={}; faviconBlobs={}; if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
       const preview=$("#extra-preview"); if(preview)preview.innerHTML="";
       ["#download-192","#download-512","#download-favicon-32","#download-favicon-48"].forEach(selector=>{const button=$(selector);if(button)button.disabled=true;});
       if(!selectedFile)return;
@@ -845,7 +1139,7 @@
         if(selectedFile.type.startsWith("image/")){
           selectedImage=await loadLocalImage(selectedFile);
           if(preview&&["image-resolution","icon-maker","image-info","favicon-maker","image-watermark","palette-image","image-aspect-ratio"].includes(id)){
-            const img=document.createElement("img");img.src=URL.createObjectURL(selectedFile);img.alt="Selected image preview";img.className="extra-image-preview";preview.appendChild(img);
+            const img=document.createElement("img");previewUrl=URL.createObjectURL(selectedFile);img.src=previewUrl;img.alt="Selected image preview";img.className="extra-image-preview";preview.appendChild(img);
           }
           if(["image-info","image-aspect-ratio"].includes(id))out.textContent=`${selectedFile.name}\n${selectedImage.width} × ${selectedImage.height} px\n${selectedFile.type || "Unknown image format"}\n${(selectedFile.size/1024).toFixed(1)} KB`;
         }
@@ -861,6 +1155,7 @@
       if(d32)d32.onclick=()=>faviconBlobs[32]&&downloadBlob(faviconBlobs[32],"favicon-32.png");
       if(d48)d48.onclick=()=>faviconBlobs[48]&&downloadBlob(faviconBlobs[48],"favicon-48.png");
     }
+    activeCleanup=()=>{if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}};
     run.onclick=async()=>{
       const v=extraValues();
       try {
@@ -968,6 +1263,14 @@
       case "border-radius": {valid("tl","tr","br","bl");return `border-radius: ${n("tl")}px ${n("tr")}px ${n("br")}px ${n("bl")}px;`;}
       case "mime-lookup": {const ext=String(v.extension||"").trim().replace(/^\./,"").toLowerCase();return EXTRA_MIME[ext]||"Unknown extension. Add a leading dot only if needed; lookup is limited to common types.";}
       case "file-size": {valid("value");const b=n("value");if(b<0)throw new Error("File size cannot be negative.");return `${b.toLocaleString()} bytes\n${(b/1024).toFixed(3)} KB\n${(b/1024**2).toFixed(4)} MB\n${(b/1024**3).toFixed(6)} GB\n${(b/1000**2).toFixed(4)} MB (decimal)`;}
+      case "temperature": {valid("value");const c=v.from==="C"?n("value"):v.from==="F"?(n("value")-32)*5/9:n("value")-273.15;if(c< -273.15)throw new Error("Temperature cannot be below absolute zero.");const result=v.to==="C"?c:v.to==="F"?c*9/5+32:c+273.15;if(v.to==="K"&&result<0)throw new Error("Kelvin cannot be below absolute zero.");const units={C:"°C",F:"°F",K:"K"};return `${n("value")} ${units[v.from]} = ${Number(result.toFixed(6))} ${units[v.to]}`;}
+      case "length-converter": {valid("value");const factors={m:1,km:1000,cm:.01,mm:.001,in:.0254,ft:.3048,yd:.9144,mi:1609.344};const result=n("value")*factors[v.from]/factors[v.to];if(!Number.isFinite(result))throw new Error("The converted value is outside the supported range.");return `${n("value")} ${v.from} = ${Number(result.toPrecision(12))} ${v.to}\nIn metres: ${Number((n("value")*factors[v.from]).toPrecision(12))} m`;}
+      case "pressure-converter": {valid("value");const factors={Pa:1,kPa:1000,bar:100000,psi:6894.757293168,atm:101325};const result=n("value")*factors[v.from]/factors[v.to];return `${n("value")} ${v.from} = ${Number(result.toPrecision(12))} ${v.to}`;}
+      case "percentage-change": {valid("old","new");const old=n("old"),next=n("new"),delta=next-old;if(old===0)throw new Error("Percentage change from zero is undefined; compare the absolute difference instead.");const pct=delta/Math.abs(old)*100;return `Absolute change: ${delta.toLocaleString()}\nPercentage change: ${pct>0?"+":""}${pct.toFixed(4)}%\nDirection: ${delta>0?"Increase":delta<0?"Decrease":"No change"}`;}
+      case "color-converter": {let h=String(v.hex||"").trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=[...h].map(x=>x+x).join("");if(!/^[0-9a-f]{6}$/i.test(h))throw new Error("Enter a valid 3- or 6-digit HEX colour.");const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16),max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,l=(max+min)/2,d=max-min;let hue=0,sat=0;if(d){sat=d/(1-Math.abs(2*l-1));if(max===r/255)hue=60*(((g-b)/255/d)%6);else if(max===g/255)hue=60*((b-r)/255/d+2);else hue=60*((r-g)/255/d+4);}hue=(hue+360)%360;return `HEX: #${h.toUpperCase()}\nRGB: rgb(${r}, ${g}, ${b})\nRGBA: rgba(${r}, ${g}, ${b}, 1)\nHSL: hsl(${Math.round(hue)} ${Math.round(sat*100)}% ${Math.round(l*100)}%)\nCSS variable: --brand-color: #${h.toUpperCase()};`;}
+      case "color-mixer": {valid("amount");if(n("amount")<0||n("amount")>100)throw new Error("Blend amount must be from 0 to 100%.");const parse=h=>{const x=String(h||"").replace(/^#/,'');if(!/^[0-9a-f]{6}$/i.test(x))throw new Error("Choose two valid six-digit HEX colours.");return [0,2,4].map(i=>parseInt(x.slice(i,i+2),16));};const a=parse(v.a),b=parse(v.b),t=Math.max(0,Math.min(100,n("amount")))/100;const mixed="#"+a.map((x,i)=>Math.round(x*(1-t)+b[i]*t).toString(16).padStart(2,"0")).join("");return `Mixed colour: ${mixed.toUpperCase()}\nRGB: ${a.map((x,i)=>Math.round(x*(1-t)+b[i]*t)).join(", ")}\nBlend: ${Math.round((1-t)*100)}% first + ${Math.round(t*100)}% second`;}
+      case "css-specificity": {const raw=String(v.selector||"").trim();if(!raw)throw new Error("Enter a CSS selector.");if(raw.length>500)throw new Error("Selector is too long.");const selector=raw.replace(/\/\*[\s\S]*?\*\//g,"");const ids=(selector.match(/#[\w-]+/g)||[]).length;const classes=(selector.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+(?:\([^)]*\))?/g)||[]).filter(x=>!/^:where\(/.test(x)&&!/^::/.test(x)&&!/^:(?:before|after|first-line|first-letter)$/.test(x)).length;const pseudoElements=(selector.match(/::[\w-]+|:(?:before|after|first-line|first-letter)\b/g)||[]).length;const stripped=selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|:{1,2}[\w-]+(?:\([^)]*\))?/g," ");const elements=(stripped.match(/(?:^|[\s>+~,(])([a-zA-Z][\w-]*)/g)||[]).length;return `Selector: ${raw}\nSpecificity: ${ids}, ${classes}, ${elements+pseudoElements}\nTuple: (${ids}, ${classes}, ${elements+pseudoElements})\nOrder: IDs > classes/attributes/pseudo-classes > elements/pseudo-elements.\nNote: This is a simplified local parser; complex :is(), :not(), :has() argument lists may need manual review.`;}
+      case "http-status": {valid("code");const code=Math.trunc(n("code"));const statuses={100:["Continue","Informational"],101:["Switching Protocols","Informational"],102:["Processing","Informational"],103:["Early Hints","Informational"],200:["OK","Success"],201:["Created","Success"],202:["Accepted","Success"],204:["No Content","Success"],206:["Partial Content","Success"],301:["Moved Permanently","Redirection"],302:["Found","Redirection"],304:["Not Modified","Redirection"],307:["Temporary Redirect","Redirection"],308:["Permanent Redirect","Redirection"],400:["Bad Request","Client error"],401:["Unauthorized","Client error"],403:["Forbidden","Client error"],404:["Not Found","Client error"],405:["Method Not Allowed","Client error"],408:["Request Timeout","Client error"],409:["Conflict","Client error"],410:["Gone","Client error"],413:["Content Too Large","Client error"],415:["Unsupported Media Type","Client error"],418:["I'm a teapot","Client error"],422:["Unprocessable Content","Client error"],429:["Too Many Requests","Client error"],500:["Internal Server Error","Server error"],501:["Not Implemented","Server error"],502:["Bad Gateway","Server error"],503:["Service Unavailable","Server error"],504:["Gateway Timeout","Server error"]};const found=statuses[code];if(!found)throw new Error("This common-status reference does not list that code.");return `HTTP ${code} · ${found[0]}\nCategory: ${found[1]}\nMeaning: ${found[0]}\nThe status is part of the HTTP response; check the response body and server logs for more context.`;}
       default: return extraTextOperation(id,v.text||"",v);
     }
   }
@@ -1274,7 +1577,7 @@
         timer = setInterval(() => {
           secs--;
           draw();
-          if (secs <= 0) { clearInterval(timer); timer = null; alert("Focus session finished!"); }
+          if (secs <= 0) { clearInterval(timer); timer = null; showToast('Focus session finished. Take a short break.'); }
         }, 1000);
       };
       $("#pause").onclick = () => { clearInterval(timer); timer = null; };
@@ -1287,10 +1590,69 @@
     }
 
     if (id === "fileinfo") {
-      $("#file").onchange = e => {
-        let f = e.target.files[0];
-        if (f) out.textContent = `Name: ${f.name}\nType: ${f.type || "Unknown"}\nSize: ${f.size.toLocaleString()} bytes (${(f.size / 1024).toFixed(2)} KB)\nLast modified: ${new Date(f.lastModified).toLocaleString()}`;
+      const input = $('#file'), host = $('#fileinfo-grid'), hashButton = $('#fileinfo-hash'), copyButton = $('#fileinfo-copy');
+      let selectedFile = null, detailsText = '';
+      const niceBytes = bytes => { const units=['B','KiB','MiB','GiB','TiB']; let n=bytes,i=0; while(n>=1024&&i<units.length-1){n/=1024;i++;} return `${n.toFixed(i?2:0)} ${units[i]}`; };
+      const signature = bytes => {
+        const hex=[...bytes.slice(0,16)].map(v=>v.toString(16).padStart(2,'0')).join(' ').toUpperCase();
+        const ascii=[...bytes.slice(0,16)].map(v=>v>=32&&v<=126?String.fromCharCode(v):'·').join('');
+        const starts=(...values)=>values.every((v,i)=>bytes[i]===v);
+        let type='Unknown / not identified';
+        if(starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a))type='PNG image';
+        else if(starts(0xff,0xd8,0xff))type='JPEG image';
+        else if(starts(0x47,0x49,0x46,0x38))type='GIF image';
+        else if(starts(0x52,0x49,0x46,0x46)&&String.fromCharCode(...bytes.slice(8,12))==='WEBP')type='WebP image';
+        else if(starts(0x25,0x50,0x44,0x46))type='PDF document';
+        else if(starts(0x50,0x4b,0x03,0x04))type='ZIP archive / ZIP-based document';
+        else if(starts(0x1f,0x8b))type='GZIP archive';
+        else if(starts(0x7f,0x45,0x4c,0x46))type='ELF executable';
+        else if(starts(0x4d,0x5a))type='Windows executable (MZ)';
+        else if(starts(0x49,0x44,0x33))type='MP3 audio';
+        else if(starts(0x4f,0x67,0x67,0x53))type='Ogg media';
+        else if(starts(0x66,0x4c,0x61,0x43))type='FLAC audio';
+        else if(bytes.length>12&&String.fromCharCode(...bytes.slice(4,8))==='ftyp')type='MP4 / ISO base media';
+        else if(bytes.length>4&&String.fromCharCode(...bytes.slice(0,4))==='RIFF')type='RIFF container';
+        return {type,hex,ascii};
       };
+      const renderRows = rows => {
+        host.innerHTML=`<div class="fileinfo-table">${rows.map(([label,value])=>`<div class="fileinfo-row"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('')}</div>`;
+        detailsText=rows.map(([label,value])=>`${label}: ${value}`).join('\n');
+        copyButton.disabled=!rows.length;
+      };
+      input.onchange = async event => {
+        selectedFile=event.target.files?.[0]||null; hashButton.disabled=!selectedFile; copyButton.disabled=!selectedFile;
+        if(!selectedFile){host.innerHTML='<div class="empty"><strong>No file selected</strong><p>Select a file to inspect its available metadata.</p></div>';return;}
+        const f=selectedFile, modified=new Date(f.lastModified), ext=(f.name.includes('.')?f.name.split('.').pop():'No extension').toLowerCase();
+        let bytes=new Uint8Array(); try{bytes=new Uint8Array(await f.slice(0,64).arrayBuffer());}catch{}
+        const sig=signature(bytes), relative=f.webkitRelativePath||'Not provided by browser';
+        const dot=f.name.lastIndexOf('.'), baseName=dot>0?f.name.slice(0,dot):f.name, hasExtension=dot>0;
+        const inferredMime=({txt:'text/plain',md:'text/markdown',html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',ts:'text/typescript',json:'application/json',xml:'application/xml',svg:'image/svg+xml',csv:'text/csv',pdf:'application/pdf',zip:'application/zip',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',mp3:'audio/mpeg',mp4:'video/mp4',wav:'audio/wav',webm:'video/webm'})[ext]||'Not identified';
+        const kind=f.type.startsWith('image/')?'Image':f.type.startsWith('video/')?'Video':f.type.startsWith('audio/')?'Audio':f.type.startsWith('text/')?'Text':f.type.includes('pdf')?'PDF':f.type.includes('zip')?'Archive':'Other / unknown';
+        const rows=[['File name',f.name],['File name without extension',baseName],['Extension',hasExtension?ext:'No extension'],['Detected category',kind],['Browser MIME type',f.type||'Not provided'],['MIME type inferred from extension',inferredMime],['Signature identification',sig.type],['File size (bytes)',`${f.size.toLocaleString()} bytes`],['File size (binary)',niceBytes(f.size)],['File size (decimal)',`${(f.size/1000**2).toFixed(3)} MB (decimal)`],['Size in bits',`${(f.size*8).toLocaleString()} bits`],['Empty file',f.size===0?'Yes':'No'],['Last modified (local)',Number.isFinite(modified.getTime())?modified.toLocaleString():'Unknown'],['Last modified (ISO UTC)',Number.isFinite(modified.getTime())?modified.toISOString():'Unknown'],['Last modified (Unix ms)',String(f.lastModified)],['Last modified date object',Number.isFinite(modified.getTime())?modified.toString():'Unknown'],['Relative path',relative],['File object class',f.constructor?.name||'File'],['File object name',f.name],['File object size',String(f.size)],['File object MIME type',f.type||'Empty string'],['Magic bytes (hex)',sig.hex||'No header bytes'],['Header preview (ASCII)',sig.ascii||'No header bytes']];
+        if(f.type==='application/pdf'||ext==='pdf'){
+          try{const head=new TextDecoder('latin1').decode(await f.slice(0,Math.min(f.size,2*1024*1024)).arrayBuffer());const pages=(head.match(/\/Type\s*\/Page\b/g)||[]).length;if(pages)rows.push(['PDF page markers in first 2 MiB',String(pages)]);}catch{}
+        }
+        const textExtensions=new Set(['txt','md','markdown','html','htm','css','js','mjs','ts','tsx','jsx','json','xml','svg','csv','log','yaml','yml','py','java','kt','c','h','cpp','hpp','cs','go','rs','php','rb','swift','dart','sql','sh','ps1','toml','ini']);
+        if((f.type.startsWith('text/')||textExtensions.has(ext))&&f.size<=8*1024*1024){
+          try{const raw=new Uint8Array(await f.arrayBuffer());const bom=raw.length>=3&&raw[0]===0xef&&raw[1]===0xbb&&raw[2]===0xbf?'UTF-8 BOM':raw.length>=2&&raw[0]===0xff&&raw[1]===0xfe?'UTF-16 LE BOM':raw.length>=2&&raw[0]===0xfe&&raw[1]===0xff?'UTF-16 BE BOM':'No BOM detected';const decoder=bom==='UTF-16 LE BOM'?new TextDecoder('utf-16le',{fatal:false}):bom==='UTF-16 BE BOM'?new TextDecoder('utf-16be',{fatal:false}):new TextDecoder('utf-8',{fatal:false});const text=decoder.decode(raw);const lines=text?text.split(/\r\n|\r|\n/).length:0;const words=(text.match(/[\p{L}\p{N}_]+/gu)||[]).length;const endings=text.includes('\r\n')?'CRLF':text.includes('\n')?'LF':text.includes('\r')?'CR':'None';rows.push(['Text encoding (BOM-based estimate)',bom.startsWith('UTF-16')?bom.replace(' BOM',''): 'UTF-8 (replacement decoding if invalid)'],['Byte-order mark',bom],['Text character count',String([...text].length)],['Text line count',String(lines)],['Approximate word count',String(words)],['Line ending style',endings]);}catch{}
+        }
+        if(f.type.startsWith('image/')){
+          try{const bitmap=await createImageBitmap(f);rows.push(['Image width',`${bitmap.width} px`],['Image height',`${bitmap.height} px`],['Image aspect ratio',(bitmap.width/bitmap.height).toFixed(5)]);bitmap.close();}catch{}
+        }
+        if((f.type.startsWith('audio/')||f.type.startsWith('video/'))&&f.size<500*1024*1024){
+          const media=document.createElement(f.type.startsWith('video/')?'video':'audio');const url=URL.createObjectURL(f);media.preload='metadata';
+          await new Promise(resolve=>{const done=()=>{if(Number.isFinite(media.duration))rows.push(['Media duration',`${media.duration.toFixed(3)} seconds`]);if(media.videoWidth)rows.push(['Video dimensions',`${media.videoWidth} × ${media.videoHeight} px`]);URL.revokeObjectURL(url);resolve();};media.onloadedmetadata=done;media.onerror=()=>{URL.revokeObjectURL(url);resolve();};media.src=url;});
+        }
+        renderRows(rows);
+      };
+      hashButton.onclick=async()=>{
+        if(!selectedFile)return;
+        if(!crypto?.subtle){showToast('SHA-256 is not available in this browser context.');return;}
+        if(selectedFile.size>100*1024*1024){showToast('For performance, SHA-256 is limited to files under 100 MiB.');return;}
+        hashButton.disabled=true;hashButton.textContent='Calculating…';
+        try{const data=await selectedFile.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',data);const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');detailsText+=`\nSHA-256: ${hex}`;const row=document.createElement('div');row.className='fileinfo-row';row.innerHTML=`<span>SHA-256</span><strong>${hex}</strong>`;host.querySelector('.fileinfo-table')?.appendChild(row);showToast('SHA-256 checksum calculated.');}catch(error){showToast(`Could not calculate checksum: ${error.message}`);}finally{hashButton.disabled=false;hashButton.textContent='Calculate SHA-256';}
+      };
+      copyButton.onclick=()=>navigator.clipboard?.writeText(detailsText).then(()=>showToast('File details copied.')).catch(()=>showToast('Clipboard access is unavailable.'));
     }
 
     // --- NEW TOOLS WIRING ---
@@ -1613,34 +1975,145 @@
     wireExtraTool(id);
   }
 
+  function highlightSourceCode(source, language) {
+    const words={javascript:'const let var function return if else for while class new this throw try catch async await import export default true false null undefined typeof instanceof',typescript:'const let var function return if else for while class new this throw try catch async await interface type enum implements public private readonly string number boolean void unknown any never true false null undefined',python:'def class return if elif else for while in break continue try except finally raise import from as with lambda yield async await pass True False None self',java:'class public private protected static final void int long double float boolean byte char if else for while return new this null true false try catch finally package import extends implements',kotlin:'fun val var class object interface data sealed when is in as if else for while return this null true false package import suspend override',c:'int char float double void short long unsigned signed const static struct typedef enum if else for while do switch case break return sizeof NULL',cpp:'int char float double void short long unsigned signed const static class struct namespace using template typename public private protected virtual override auto nullptr if else for while return new delete',csharp:'using namespace public private protected internal static void int string bool var class struct interface if else for foreach while return new null true false async await',go:'package import func var const type struct interface map chan go defer select if else for range return break continue nil true false',rust:'fn let mut const static struct enum impl trait pub mod use match if else loop while for in return self Self true false None Some Ok Err',php:'function class public private protected static return if else foreach as while echo print new null true false namespace use',ruby:'def class module end if elsif else unless while until do begin rescue ensure return self nil true false',swift:'func let var class struct enum protocol extension import if else guard switch case for while return self nil true false async await',dart:'void int double String bool var final const class extends implements mixin if else for while return this null true false async await',sql:'SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP JOIN LEFT RIGHT INNER OUTER ON GROUP BY ORDER BY HAVING LIMIT DISTINCT AS AND OR NOT NULL PRIMARY KEY FOREIGN REFERENCES',bash:'if then else fi for do done case esac function return local export echo read while in',powershell:'param function begin process end if else foreach for while return Write-Host Get-Item Set-Item $true $false $null',lua:'local function end if then elseif else for while do repeat until return nil true false and or not',r:'function if else for while repeat in next break return TRUE FALSE NULL NA library require'};
+    const keywords=new Set((words[language]||'').split(/\s+/));
+    const tokenPattern=/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|<!--[\s\S]*?-->|#[^\n]*|--[^\n]*|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g;
+    return String(source).replace(tokenPattern,token=>{
+      let cls='';
+      if(/^(\/\*|\/\/|<!--|#|--)/.test(token))cls='tok-comment';
+      else if(/^["'`]/.test(token))cls='tok-string';
+      else if(/^\d/.test(token))cls='tok-number';
+      else if(keywords.has(token))cls='tok-keyword';
+      else if(/^(true|false|null|undefined|None|nil|NULL|TRUE|FALSE)$/.test(token))cls='tok-constant';
+      return cls?`<span class="${cls}">${esc(token)}</span>`:esc(token);
+    });
+  }
+
   function wireAdvancedTool(id) {
     if (id === 'scientific-calculator') {
-      const input = $('#scientific-expression'), result = $('#scientific-result'), status = $('#scientific-status'), angle = $('#scientific-angle');
-      let ans = 0, second = false;
-      const format = n => Number.isInteger(n) ? String(n) : Number(n.toPrecision(12)).toString();
-      const insert = value => {
-        const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
-        input.setRangeText(value, start, end, 'end'); input.focus();
-      };
-      const evaluate = () => {
-        try { const value = evaluateScientific(input.value, angle.value, ans); ans = value; result.textContent = format(value); status.textContent = `${angle.value.toUpperCase()} mode · Ans = ${format(ans)}`; return value; }
-        catch (error) { status.textContent = error.message; return null; }
-      };
-      document.querySelectorAll('[data-sci]').forEach(button => button.onclick = () => {
-        const key = button.dataset.sci;
-        if (key === 'clear') { input.value = ''; result.textContent = '0'; status.textContent = `${angle.value.toUpperCase()} mode`; input.focus(); return; }
-        if (key === 'backspace') { const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length; if(start!==end)input.setRangeText('',start,end,'end'); else if(start>0)input.setRangeText('',start-1,start,'end');input.focus();return; }
-        if (key === 'equals') { evaluate(); return; }
-        if (key === 'mode') { second = !second; button.classList.toggle('active',second); document.querySelectorAll('[data-sci]').forEach(b=>{if(b.dataset.sci==='sin(')b.textContent=second?'sin⁻¹':'sin'; if(b.dataset.sci==='cos(')b.textContent=second?'cos⁻¹':'cos'; if(b.dataset.sci==='tan(')b.textContent=second?'tan⁻¹':'tan';}); return; }
-        if (key === 'negate') { const a=input.value; input.value=a.startsWith('-')?a.slice(1):a?`-(${a})`: '-'; input.focus(); return; }
-        if (key === 'ans') { insert(String(ans)); return; }
-        if (second && ['sin(','cos(','tan('].includes(key)) { insert(({ 'sin(': 'asin(', 'cos(': 'acos(', 'tan(': 'atan(' })[key]); return; }
-        insert(key);
+      const expressionDisplay=$('#scientific-expression'), result=$('#scientific-result'), status=$('#scientific-status'), indicators=$('#scientific-indicators');
+      let expression='', answer=0, memory=0, registerA=0, angleMode='deg', shift=false, alpha=false, hyperbolic=false, engineering=false, previous=[];
+      const format=n=>{if(engineering&&n!==0){const exponent=Math.floor(Math.log10(Math.abs(n))/3)*3;return `${Number((n/Math.pow(10,exponent)).toPrecision(7))}×10^${exponent}`;}return Number.isInteger(n)?String(n):Number(n.toPrecision(12)).toString();};
+      const draw=()=>{expressionDisplay.textContent=expression||'0';indicators.innerHTML=`COMP&nbsp;&nbsp; ${angleMode.toUpperCase()}${hyperbolic?'&nbsp;&nbsp; HYP':''}${memory!==0?'&nbsp;&nbsp; M':''}${shift?'&nbsp;&nbsp; S':''}${alpha?'&nbsp;&nbsp; A':''}`;};
+      const insert=value=>{if(!value)return;expression=(expression==='0'&&!/^[+*/^)]/.test(value))?value:expression+value;draw();};
+      const clear=()=>{expression='';result.textContent='0';status.textContent='Ready';shift=false;alpha=false;hyperbolic=false;draw();};
+      const evaluate=()=>{try{const value=evaluateScientific(expression,angleMode,answer,hyperbolic,{a:registerA});answer=value;previous.push(expression);if(previous.length>100)previous.shift();result.textContent=format(value);status.textContent=`Ans = ${format(value)}`;expression=String(value);draw();return value;}catch(error){status.textContent=error.message;return null;}};
+      document.querySelectorAll('[data-angle]').forEach(button=>button.onclick=()=>{angleMode=button.dataset.angle;document.querySelectorAll('[data-angle]').forEach(b=>b.classList.toggle('active',b===button));status.textContent=`Angle unit: ${angleMode.toUpperCase()}`;draw();});
+      document.querySelectorAll('[data-sci]').forEach(button=>button.onclick=()=>{
+        const key=button.dataset.sci;
+        if(key==='shift'){shift=!shift;button.classList.toggle('active',shift);draw();return;}
+        if(key==='alpha'){alpha=!alpha;button.classList.toggle('active',alpha);draw();return;}
+        if(key==='mode'){status.textContent='COMP mode · DEG / RAD / GRA';return;}
+        if(key==='hyp'){hyperbolic=!hyperbolic;button.classList.toggle('active',hyperbolic);status.textContent=hyperbolic?'Hyperbolic functions enabled':'Hyperbolic functions disabled';draw();return;}
+        if(key==='clear'){clear();return;}
+        if(key==='backspace'){expression=expression.slice(0,-1);draw();return;}
+        if(key==='='){evaluate();return;}
+        if(key==='negate'){expression=expression?`-(${expression})`:'-';draw();return;}
+        if(key==='ans'){insert(String(answer));return;}
+        if(key==='mr'&&alpha){insert(String(registerA));alpha=false;document.querySelector('[data-sci=\"alpha\"]')?.classList.remove('active');status.textContent='Register A recalled';draw();return;}
+        if(key==='mr'){insert(String(memory));return;}
+        if(key==='sto'&&alpha){const value=evaluate();if(value!==null){registerA=value;status.textContent=`Stored ${format(registerA)} in A`;}alpha=false;document.querySelector('[data-sci=\"alpha\"]')?.classList.remove('active');draw();return;}
+        if(key==='mplus'||key==='mminus'){const value=evaluate();if(value!==null){memory+=key==='mplus'?value:-value;status.textContent=`Memory = ${format(memory)}`;}return;}
+        if(key==='mrc'){if(memory!==0){insert(String(memory));memory=0;status.textContent='Memory cleared';draw();}else status.textContent='Memory is empty';return;}
+        if(key==='sto'){const value=evaluate();if(value!==null){memory=value;status.textContent=`Stored ${format(memory)} in M`;draw();}return;}
+        if(key==='eng'){engineering=!engineering;status.textContent=engineering?'Engineering notation enabled':'Standard notation enabled';if(result.textContent!=='0')result.textContent=format(answer);return;}
+        let token=shift&&button.dataset.shift?button.dataset.shift:key;
+        if(token==='10ˣ')token='10^(';if(token==='eˣ')token='exp(';if(token==='x!')token='!';if(token==='sin⁻¹')token='asin(';if(token==='cos⁻¹')token='acos(';if(token==='tan⁻¹')token='atan('; 
+        if(token==='*10^')token='*10^';
+        insert(token);
+        if(shift){shift=false;document.querySelector('[data-sci="shift"]')?.classList.remove('active');draw();}
+        if(alpha){alpha=false;document.querySelector('[data-sci="alpha"]')?.classList.remove('active');draw();}
       });
-      $('#scientific-ans').onclick = () => insert(String(ans));
-      input.addEventListener('keydown', event => { if(event.key==='Enter'){event.preventDefault();evaluate();} else if(event.key==='Escape'){input.value='';result.textContent='0';status.textContent=`${angle.value.toUpperCase()} mode`;} });
-      angle.onchange = () => { status.textContent = `${angle.value.toUpperCase()} mode`; };
+      const keyboardHandler=event=>{
+        if(current!=='scientific-calculator'||document.querySelector('.tool-help-view')||event.ctrlKey||event.metaKey||event.altKey)return;
+        const target=event.target;if(target&&(target.matches('input,textarea,select')||target.isContentEditable))return;
+        if(/^[0-9.+*/^()%!,!-]$/.test(event.key)){event.preventDefault();insert(event.key);}
+        else if(event.key==='Enter'||event.key==='='){event.preventDefault();evaluate();}
+        else if(event.key==='Backspace'){event.preventDefault();expression=expression.slice(0,-1);draw();}
+        else if(event.key==='Escape'){event.preventDefault();clear();}
+      };
+      document.addEventListener('keydown',keyboardHandler);
+      activeCleanup=()=>document.removeEventListener('keydown',keyboardHandler);
+      draw();
       return true;
+    }
+
+    if (id === 'code-studio') {
+      const source=$('#code-studio-source'), language=$('#code-language'), gutter=$('#code-gutter'), highlight=$('#code-studio-highlight'), count=$('#code-count'), sourceView=$('#code-source-view'), previewWrap=$('#code-preview-wrap'), frame=$('#code-studio-frame'), rendered=$('#code-studio-rendered'), note=$('#code-preview-note');
+      let selectedName='untitled.js', refreshFrame=0, currentView='source';
+      const extMap={js:'javascript',mjs:'javascript',cjs:'javascript',ts:'typescript',tsx:'typescript',jsx:'javascript',py:'python',java:'java',kt:'kotlin',kts:'kotlin',c:'c',h:'c',cpp:'cpp',cc:'cpp',cxx:'cpp',hpp:'cpp',cs:'csharp',go:'go',rs:'rust',php:'php',rb:'ruby',swift:'swift',dart:'dart',sql:'sql',html:'html',htm:'html',css:'css',json:'json',xml:'xml',yml:'yaml',yaml:'yaml',md:'markdown',markdown:'markdown',sh:'bash',bash:'bash',ps1:'powershell',lua:'lua',r:'r'};
+      const lineCount=text=>Math.max(1,String(text).split('\n').length);
+      const update=()=>{
+        const text=source.value,lines=lineCount(text);count.textContent=`${lines.toLocaleString()} line${lines===1?'':'s'} · ${text.length.toLocaleString()} characters`;
+        gutter.textContent=Array.from({length:lines},(_,i)=>String(i+1)).join('\n');
+        if(text.length>160000)highlight.textContent='Source is larger than 160 KB. Syntax colouring is paused to keep editing responsive.';
+        else highlight.innerHTML=highlightSourceCode(text,language.value);
+        if(language.value==='html'||language.value==='css'||language.value==='svg'||language.value==='markdown'||language.value==='json')note.textContent='Preview available';else note.textContent='Local source viewer · runtime not included';
+      };
+      const switchView=view=>{currentView=view;sourceView.classList.toggle('hide',view!=='source');previewWrap.classList.toggle('hide',view!=='preview');$('#code-source-tab').classList.toggle('active',view==='source');$('#code-preview-tab').classList.toggle('active',view==='preview');};
+      source.addEventListener('input',()=>{if(refreshFrame)cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{refreshFrame=0;update();});});
+      source.addEventListener('scroll',()=>{gutter.scrollTop=source.scrollTop;});
+      language.onchange=update;
+      $('#code-source-tab').onclick=()=>switchView('source');
+      $('#code-preview-tab').onclick=()=>{renderPreview();switchView('preview');};
+      $('#code-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();selectedName=file.name;const extension=file.name.split('.').pop().toLowerCase();if(extMap[extension])language.value=extMap[extension];dispatchControlChange(language);update();showToast(`Opened ${file.name}`);}catch(error){showToast(`Could not read file: ${error.message}`);}};
+      $('#code-copy').onclick=()=>navigator.clipboard?.writeText(source.value).then(()=>showToast('Source copied.')).catch(()=>showToast('Clipboard access is unavailable.'));
+      $('#code-save').onclick=()=>{const item=CODE_LANGUAGES.find(x=>x.id===language.value),ext=({javascript:'js',typescript:'ts',python:'py',kotlin:'kt',cpp:'cpp',csharp:'cs',ruby:'rb',swift:'swift',yaml:'yml',markdown:'md',bash:'sh',powershell:'ps1',plaintext:'txt'}[language.value]||language.value);let name=selectedName==='untitled.js'?`untitled.${ext}`:selectedName.replace(/\.[^.]*$/,'.'+ext);downloadBlob(new Blob([source.value],{type:'text/plain;charset=utf-8'}),name);showToast(`Saved ${name}`);};
+      $('#code-format').onclick=()=>{try{switch(language.value){case'json':source.value=JSON.stringify(JSON.parse(source.value),null,2);break;case'css':source.value=source.value.replace(/\s*\{\s*/g,' {\n  ').replace(/;\s*/g,';\n  ').replace(/\s*}\s*/g,'\n}\n\n').trim();break;case'html':source.value=source.value.replace(/>\s*</g,'>\n<');break;case'sql':source.value=source.value.replace(/\s+/g,' ').replace(/\b(SELECT|FROM|WHERE|AND|OR|JOIN|GROUP BY|ORDER BY|LIMIT|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM)\b/gi,'\n$1').trim();break;default:showToast('A formatter is not bundled for this language. Source is unchanged.');return;}update();showToast('Source formatted.');}catch(error){showToast(`Cannot format: ${error.message}`);}};
+      const renderPreview=()=>{
+        const lang=language.value,text=source.value;frame.classList.add('hide');frame.removeAttribute('srcdoc');rendered.innerHTML='';
+        if(lang==='html'){
+          const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:;">`;
+          frame.srcdoc=`<!doctype html>${policy}${text}`;frame.classList.remove('hide');note.textContent='HTML preview · scripts blocked';
+        }else if(lang==='css'){
+          const safeCss=text.replace(/<\/style/gi,'<\\/style');frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><style>${safeCss}</style><main class="preview-demo"><h2>CSS preview</h2><p>This sample element lets you inspect your styles.</p><button type="button">Sample button</button></main>`;frame.classList.remove('hide');note.textContent='CSS preview · external resources blocked';
+        }else if(lang==='markdown'){
+          rendered.className='code-studio-rendered markdown-preview';rendered.innerHTML=renderMarkdownSafe(text);note.textContent='Markdown rendered locally';
+        }else if(lang==='json'){
+          try{const pretty=JSON.stringify(JSON.parse(text),null,2);rendered.className='code-studio-rendered';rendered.textContent=pretty;note.textContent='Valid JSON · formatted';}
+          catch(error){rendered.textContent=`Invalid JSON: ${error.message}`;note.textContent='JSON validation failed';}
+        }else if(lang==='xml'){
+          try{const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw new Error('XML syntax error.');rendered.textContent=new XMLSerializer().serializeToString(doc);note.textContent='XML parsed successfully';}catch(error){rendered.textContent=error.message;note.textContent='XML validation failed';}
+        }else if(lang==='svg'){
+          try{const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror')||doc.documentElement.localName.toLowerCase()!=='svg')throw new Error('A valid SVG document is required.');doc.querySelectorAll('script,foreignObject,iframe,object,embed,audio,video,link').forEach(node=>node.remove());[doc.documentElement,...doc.querySelectorAll('*')].forEach(node=>[...node.attributes].forEach(attr=>{const n=attr.name.toLowerCase(),v=attr.value.trim();if(n.startsWith('on')||(['href','xlink:href'].includes(n)&&v&&!v.startsWith('#'))||(n==='style'&&/url\s*\(/i.test(v)))node.removeAttribute(attr.name);}));const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)],{type:'image/svg+xml'}));const img=document.createElement('img');img.src=url;img.alt='Sanitized SVG preview';img.onload=()=>URL.revokeObjectURL(url);rendered.appendChild(img);note.textContent='SVG preview · active content removed';}catch(error){rendered.textContent=error.message;note.textContent='SVG preview unavailable';}
+        }else{rendered.textContent=`${CODE_LANGUAGES.find(x=>x.id===lang)?.name||'This language'} is displayed as local source only. No interpreter or compiler is bundled.`;note.textContent='Source viewer only';}
+      };
+      update();switchView('source');
+      activeCleanup=()=>{if(refreshFrame)cancelAnimationFrame(refreshFrame);};
+      return true;
+    }
+
+    if(id==='json-formatter'){
+      const source=$('#json-format-source'),host=$('#json-format-output');
+      const parse=()=>{try{return {ok:true,value:JSON.parse(source.value)};}catch(error){host.textContent=`Invalid JSON: ${error.message}`;return {ok:false};}};
+      $('#json-format-pretty').onclick=()=>{const result=parse();if(result.ok){source.value=JSON.stringify(result.value,null,2);host.textContent='Valid JSON · formatted successfully.';}};
+      $('#json-format-minify').onclick=()=>{const result=parse();if(result.ok){source.value=JSON.stringify(result.value);host.textContent='Valid JSON · minified successfully.';}};
+      $('#json-format-validate').onclick=()=>{const result=parse();if(result.ok){const value=result.value;host.textContent=`Valid JSON ✓\nRoot type: ${Array.isArray(value)?'Array':value===null?'Null':typeof value}\n${value&&typeof value==='object'?`Top-level entries: ${Object.keys(value).length}`:'Scalar value'}`;}};
+      $('#json-format-clear').onclick=()=>{source.value='';host.textContent='';};return true;
+    }
+
+    if(id==='text-diff'){
+      const a=$('#diff-a'),b=$('#diff-b'),host=$('#diff-output'),summary=$('#diff-summary');
+      $('#diff-run').onclick=()=>{
+        const left=a.value.split(/\r?\n/),right=b.value.split(/\r?\n/);
+        if(left.length*right.length>250000){showToast('This comparison is too large for the local line-diff view.');return;}
+        const rows=Array.from({length:left.length+1},()=>new Uint32Array(right.length+1));
+        for(let i=left.length-1;i>=0;i--)for(let j=right.length-1;j>=0;j--)rows[i][j]=left[i]===right[j]?rows[i+1][j+1]+1:Math.max(rows[i+1][j],rows[i][j+1]);
+        let i=0,j=0,added=0,removed=0,html='';
+        while(i<left.length||j<right.length){if(i<left.length&&j<right.length&&left[i]===right[j]){html+=`<div class="diff-line"><span> </span><code>${esc(left[i]||' ')}</code></div>`;i++;j++;}
+          else if(j<right.length&&(i===left.length||rows[i][j+1]>=rows[i+1]?.[j])){html+=`<div class="diff-line added"><span>+</span><code>${esc(right[j]||' ')}</code></div>`;added++;j++;}
+          else{html+=`<div class="diff-line removed"><span>−</span><code>${esc(left[i]||' ')}</code></div>`;removed++;i++;}}
+        host.innerHTML=html;summary.textContent=`${added} line${added===1?'':'s'} added · ${removed} removed · ${left.length} original lines · ${right.length} updated lines`;
+      };
+      $('#diff-clear').onclick=()=>{a.value='';b.value='';host.innerHTML='';summary.textContent='';};return true;
+    }
+
+    if(id==='base64-tool'){
+      const source=$('#base64-source'),host=$('#base64-output');
+      $('#base64-encode').onclick=()=>{try{const bytes=new TextEncoder().encode(source.value);let binary='';bytes.forEach(byte=>binary+=String.fromCharCode(byte));host.textContent=btoa(binary);}catch(error){host.textContent=error.message;}};
+      $('#base64-decode').onclick=()=>{try{const binary=atob(source.value.trim()),bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));host.textContent=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch(error){host.textContent='Invalid Base64 or invalid UTF-8 data.';}};
+      $('#base64-clear').onclick=()=>{source.value='';host.textContent='';};return true;
     }
 
     if (id === 'svg-viewer') {
@@ -1708,7 +2181,7 @@
     return false;
   }
 
-  function evaluateScientific(expression, mode, ans) {
+  function evaluateScientific(expression, mode, ans, hyperbolic = false, variables = {}) {
     const source=String(expression||'').trim().replace(/π/g,'pi').replace(/×/g,'*').replace(/÷/g,'/');
     if(!source)throw new Error('Enter a mathematical expression.'); if(source.length>400)throw new Error('Expression is too long.');
     const tokens=[];let i=0;
@@ -1717,15 +2190,18 @@
       if(/[a-z]/i.test(ch)){const m=source.slice(i).match(/^[a-z]+/i)[0].toLowerCase();tokens.push({type:'name',value:m});i+=m.length;continue;}
       if('+-*/^%!,()'.includes(ch)){tokens.push({type:'op',value:ch});i++;continue;}throw new Error(`Unsupported character: ${ch}`);
     }
-    let pos=0;const peek=()=>tokens[pos],take=()=>tokens[pos++],rad=x=>mode==='deg'?x*Math.PI/180:x,unrad=x=>mode==='deg'?x*180/Math.PI:x;
-    const funcs={sin:x=>Math.sin(rad(x)),cos:x=>Math.cos(rad(x)),tan:x=>{const v=Math.tan(rad(x));if(!Number.isFinite(v))throw new Error('Undefined tangent.');return v;},asin:x=>unrad(Math.asin(x)),acos:x=>unrad(Math.acos(x)),atan:x=>unrad(Math.atan(x)),sqrt:x=>Math.sqrt(x),cbrt:x=>Math.cbrt(x),abs:x=>Math.abs(x),ln:x=>Math.log(x),log:x=>Math.log10(x),log10:x=>Math.log10(x),exp:x=>Math.exp(x),floor:x=>Math.floor(x),ceil:x=>Math.ceil(x),round:x=>Math.round(x)};
+    let pos=0;const peek=()=>tokens[pos],take=()=>tokens[pos++],rad=x=>mode==='deg'?x*Math.PI/180:mode==='gra'?x*Math.PI/200:x,unrad=x=>mode==='deg'?x*180/Math.PI:mode==='gra'?x*200/Math.PI:x;
+    const factorial=n=>{if(!Number.isInteger(n)||n<0||n>170)throw new Error('Factorial requires a whole number from 0 to 170.');let r=1;for(let k=2;k<=n;k++)r*=k;return r;};
+    const npr=(n,r)=>{if(!Number.isInteger(n)||!Number.isInteger(r)||n<0||r<0||r>n||n>170)throw new Error('nPr requires whole numbers with 0 ≤ r ≤ n ≤ 170.');let v=1;for(let k=n-r+1;k<=n;k++)v*=k;return v;};
+    const ncr=(n,r)=>npr(n,r)/factorial(r);
+    const funcs={sin:x=>hyperbolic?Math.sinh(x):Math.sin(rad(x)),cos:x=>hyperbolic?Math.cosh(x):Math.cos(rad(x)),tan:x=>hyperbolic?Math.tanh(x):Math.tan(rad(x)),asin:x=>hyperbolic?Math.asinh(x):unrad(Math.asin(x)),acos:x=>hyperbolic?Math.acosh(x):unrad(Math.acos(x)),atan:x=>hyperbolic?Math.atanh(x):unrad(Math.atan(x)),sinh:x=>Math.sinh(x),cosh:x=>Math.cosh(x),tanh:x=>Math.tanh(x),sqrt:x=>Math.sqrt(x),cbrt:x=>Math.cbrt(x),abs:x=>Math.abs(x),ln:x=>Math.log(x),log:x=>Math.log10(x),log10:x=>Math.log10(x),exp:x=>Math.exp(x),floor:x=>Math.floor(x),ceil:x=>Math.ceil(x),round:x=>Math.round(x),ncr:ncr,npr:npr,frac:(a,b)=>{if(b===0)throw new Error('Division by zero.');return a/b;},pol:(x,y)=>Math.sqrt(x*x+y*y)};
     function parseExpression(){let v=term();while(peek()&&['+','-'].includes(peek().value)){const op=take().value,r=term();v=op==='+'?v+r:v-r;}return v;}
-    function term(){let v=unary();while(peek()){if(['*','/'].includes(peek().value)){const op=take().value,r=unary();if(op==='/'&&r===0)throw new Error('Division by zero.');v=op==='*'?v*r:v/r;}else if(peek().value==='('||(peek().type==='name'&&peek().value!=='') ){v*=unary();}else break;}return v;}
+    function term(){let v=unary();while(peek()){if(['*','/'].includes(peek().value)){const op=take().value,r=unary();if(op==='/'&&r===0)throw new Error('Division by zero.');v=op==='*'?v*r:v/r;}else if(peek().value==='('||(peek().type==='name'&&peek().value!=='')){v*=unary();}else break;}return v;}
     function unary(){if(peek()&&['+','-'].includes(peek().value)){const op=take().value,v=unary();return op==='-'?-v:v;}return power();}
     function power(){let v=postfix();if(peek()&&peek().value==='^'){take();v=Math.pow(v,unary());}return v;}
-    function postfix(){let v=primary();while(peek()&&['!','%'].includes(peek().value)){const op=take().value;if(op==='!'){if(!Number.isInteger(v)||v<0||v>170)throw new Error('Factorial requires a whole number from 0 to 170.');let n=1;for(let k=2;k<=v;k++)n*=k;v=n;}else v/=100;}return v;}
+    function postfix(){let v=primary();while(peek()&&['!','%'].includes(peek().value)){const op=take().value;if(op==='!')v=factorial(v);else v/=100;}return v;}
     function primary(){const t=peek();if(!t)throw new Error('Incomplete expression.');if(t.type==='number'){take();return t.value;}if(t.value==='('){take();const v=parseExpression();if(!peek()||take().value!==')')throw new Error('Missing closing parenthesis.');return v;}
-      if(t.type==='name'){take();if(t.value==='pi')return Math.PI;if(t.value==='e')return Math.E;if(t.value==='ans')return ans;if(!funcs[t.value])throw new Error(`Unknown function or constant: ${t.value}`);if(!peek()||take().value!=='(')throw new Error(`Use ${t.value}(value).`);const arg=parseExpression();if(!peek()||take().value!==')')throw new Error('Missing closing parenthesis.');return funcs[t.value](arg);}throw new Error(`Unexpected token: ${t.value}`);}
+      if(t.type==='name'){take();if(t.value==='pi')return Math.PI;if(t.value==='e')return Math.E;if(t.value==='ans')return ans;if(Object.prototype.hasOwnProperty.call(variables,t.value))return variables[t.value];if(!funcs[t.value])throw new Error(`Unknown function or constant: ${t.value}`);if(!peek()||take().value!=='(')throw new Error(`Use ${t.value}(value).`);const args=[];if(peek()&&peek().value!==')'){args.push(parseExpression());while(peek()&&peek().value===','){take();args.push(parseExpression());}}if(!peek()||take().value!==')')throw new Error('Missing closing parenthesis.');if(['ncr','npr','frac','pol'].includes(t.value)&&args.length!==2)throw new Error(`${t.value} needs two values.`);if(args.length!==1&&args.length!==2)throw new Error('Invalid function arguments.');return funcs[t.value](...args);}throw new Error(`Unexpected token: ${t.value}`);}
     const value=parseExpression();if(pos<tokens.length)throw new Error(`Unexpected token: ${tokens[pos].value}`);if(!Number.isFinite(value))throw new Error('Result is undefined or outside the supported range.');return Number(value.toPrecision(13));
   }
 
@@ -1816,7 +2292,7 @@
   function searchResults(q, record = true) {
     const query=q.trim();
     if(!query){activeLibraryTab="";pushRoute('home',{},true);home();return}
-    document.body.classList.remove('bhasabot-mode');
+    document.body.classList.remove('bhasabot-mode', 'tool-mode');
     clearCleanup();current=null;activeLibraryTab="";
     if(record)pushRoute('search',{query},true);
     const hero=$("#hero");if(hero)hero.classList.add("hide");
@@ -1827,7 +2303,11 @@
     content.innerHTML=`<div class="tool-browser search-browser"><div class="browser-heading"><div><span class="eyebrow">SEARCH RESULTS</span><h2>Matching tools</h2><p class="search-result-caption">${found.length} result${found.length===1?"":"s"} for “${esc(query)}”. Search checks names, descriptions, related tasks and common typing mistakes.</p></div></div>${section("Best matches",found)||`<div class="empty"><strong>No matching tools found.</strong><p>Try describing the task in different words, or search in Bangla or English.</p></div>`}</div>`;
     bindCards();updateLibraryNav();
   }
-  search.oninput = () => searchResults(search.value);
+  let searchFrame = 0;
+  search.oninput = () => {
+    if (searchFrame) cancelAnimationFrame(searchFrame);
+    searchFrame = requestAnimationFrame(() => { searchFrame = 0; searchResults(search.value); });
+  };
   search.onkeydown = event => {
     if(event.key!=="Enter")return;
     const matches=match(search.value);
@@ -1847,7 +2327,7 @@
 
   $("#settings-nav").onclick = () => {
     if (!restoringRoute) pushRoute('settings');
-    document.body.classList.remove('bhasabot-mode');
+    document.body.classList.remove('bhasabot-mode', 'tool-mode');
     search.value = "";
     clearCleanup();
     current = null;
@@ -1859,7 +2339,7 @@
     content.innerHTML = `<div class="settings-view"><div class="settings-heading"><span class="eyebrow">PREFERENCES</span><h2>Make it yours</h2><p>Simple controls for this browser and this device.</p></div><div class="settings-grid"><section class="panel settings-card"><div class="settings-icon">◐</div><h3>Appearance</h3><p>Choose a background theme. The website accent stays green.</p><div class="row"><button class="btn ${state.theme === "dark" ? "primary" : ""}" id="theme-dark" aria-pressed="${state.theme === "dark"}">Dark</button><button class="btn ${state.theme === "light" ? "primary" : ""}" id="theme-light" aria-pressed="${state.theme === "light"}">Light</button></div></section><section class="panel settings-card"><div class="settings-icon">⌑</div><h3>Hidden tools</h3><p>${hiddenCount ? `${hiddenCount} tool${hiddenCount === 1 ? " is" : "s are"} currently hidden from your dashboard.` : "You have not hidden any tools."}</p><button class="btn" id="showhidden" ${hiddenCount ? "" : "disabled"}>Restore hidden tools</button></section><section class="panel settings-card"><div class="settings-icon">⌫</div><h3>Reset preferences</h3><p>Clear saved favorites, pins, hidden tools and recently used items. Your notes and to-do data are not affected.</p><button class="btn subtle-danger" id="reset">Reset preferences</button></section><section class="panel settings-card"><div class="settings-icon">◈</div><h3>Privacy & storage</h3><p>Preferences, notes and tasks are kept locally in your browser. Multi-tools does not require an account.</p><span class="settings-status"><span class="status-dot"></span> Local-first mode</span></section></div><p class="small settings-footnote">Settings apply only to this browser. Clearing browser storage may remove locally saved data.</p></div>`;
     $("#theme-dark").onclick = () => { state.theme = "dark"; save(); applyTheme(); $("#settings-nav").click(); };
     $("#theme-light").onclick = () => { state.theme = "light"; save(); applyTheme(); $("#settings-nav").click(); };
-    $("#reset").onclick = () => { if (confirm("Reset favorites, pins, hidden tools and recent history?")) { state = { ...DEFAULT_STATE }; save(); pushRoute('home',{},true); home(); } };
+    $("#reset").onclick = () => showConfirm("Reset favorites, pins, hidden tools and recent history? This cannot be undone.", () => { state = { ...DEFAULT_STATE }; save(); pushRoute('home',{},true); home(); });
     $("#showhidden").onclick = () => { state.hidden = []; save(); $("#settings-nav").click(); };
   };
 
@@ -1880,15 +2360,20 @@
   });
   // Push app views into browser history. Android's Back button now returns
   // through prior tools/search/list views instead of immediately leaving the app.
-  try { if (!history.state || !history.state[ROUTE_MARKER]) history.replaceState(routeState('home'), '', location.pathname + location.search); } catch {}
+  try { if (!history.state || !history.state[ROUTE_MARKER]) history.replaceState(routeState('home'), '', location.pathname + location.search); history.pushState(routeState('home'), '', location.pathname + location.search); } catch {}
   window.addEventListener('popstate', event => {
     const route = event.state;
-    if (!route || !route[ROUTE_MARKER]) { clearCleanup(); current = null; search.value = ''; home(); return; }
-    if (route.view === 'tool' && route.id) openTool(route.id, route.params || {}, { recordHistory: false });
+    if (!route || !route[ROUTE_MARKER]) {
+      // Recreate the home sentinel so Android's Back button remains inside the app.
+      try { history.pushState(routeState('home'), '', location.pathname + location.search); } catch {}
+      clearCleanup(); current = null; search.value = ''; home(); return;
+    }
+    if (route.view === 'tool' && route.id) { if(helpReturnNode&&current===route.id){content.querySelector('.tool-help-view')?.remove();helpReturnNode.classList.remove('hide');helpReturnNode=null;document.body.classList.toggle('bhasabot-mode',route.id==='bhasabot');document.body.classList.toggle('tool-mode',route.id!=='bhasabot');document.title=`${TOOLS.find(item=>item.id===route.id)?.name||'Tool'} — Multi-tools`;}else openTool(route.id, route.params || {}, { recordHistory: false }); }
+    else if (route.view === 'help' && route.id) showToolHelp(route.id, false);
     else if (route.view === 'library') showLibraryTab(route.tab || 'recent', false);
     else if (route.view === 'search') { search.value = route.query || ''; searchResults(search.value, false); }
     else if (route.view === 'settings') { restoringRoute = true; $('#settings-nav').click(); restoringRoute = false; }
-    else { search.value = ''; home(); }
+    else { search.value = ''; home(); if (route.view === 'home') { try { history.pushState(routeState('home'), '', location.pathname + location.search); } catch {} } }
   });
   home();
 })();
