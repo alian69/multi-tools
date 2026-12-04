@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c1712">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="A clean collection of 128+ useful browser tools for images, text, calculations, files and productivity. Many tools work locally on your device.">
+  <meta name="description" content="A clean collection of 140+ useful browser tools for images, text, calculations, files and productivity. Many tools work locally on your device.">
   <meta name="application-name" content="Multi-tools">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Multi-tools — Your everyday toolkit">
-  <meta property="og:description" content="128 practical browser tools in one clean, local-first workspace.">
+  <meta property="og:description" content="140+ practical browser tools in one clean, local-first workspace.">
   <meta property="og:url" content="https://alian69.github.io/multi-tools/">
   <link rel="canonical" href="https://alian69.github.io/multi-tools/">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=20261204-5">
   <title>Multi-tools — Your everyday toolkit</title>
 </head>
 <body>
@@ -46,6 +46,7 @@
     </header>
 
     <nav id="library-quick-nav" class="library-quick-nav" aria-label="Your tool lists">
+      <button type="button" class="library-tab" data-library="all" aria-pressed="true"><span aria-hidden="true">▦</span> All tools <span class="library-tab-count" id="all-count">0</span></button>
       <button type="button" class="library-tab" data-library="recent" aria-pressed="false"><span aria-hidden="true">◷</span> Recently opened <span class="library-tab-count" id="recent-count">0</span></button>
       <button type="button" class="library-tab" data-library="favorites" aria-pressed="false"><span aria-hidden="true">★</span> Favorites <span class="library-tab-count" id="favorites-count">0</span></button>
       <button type="button" class="library-tab" data-library="pinned" aria-pressed="false"><span aria-hidden="true">⌖</span> Pinned <span class="library-tab-count" id="pinned-count">0</span></button>
@@ -57,12 +58,12 @@
     </main>
 
     <footer class="footer">
-      <div class="footer-main"><a class="footer-brand" href="#home" data-home>Multi-tools</a><span>Free · Browser-based · 128 tools</span><a href="https://github.com/alian69/multi-tools" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></div>
+      <div class="footer-main"><a class="footer-brand" href="#home" data-home>Multi-tools</a><span>Free · Local-first · 140+ tools</span><a href="https://github.com/alian69/multi-tools" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></div>
     </footer>
   </div>
 
-  <script src="./js/tools.js" defer></script>
-  <script src="./js/app.js" defer></script>
+  <script src="./js/tools.js?v=20261204-4" defer></script>
+  <script src="./js/app.js?v=20261204-5" defer></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => {

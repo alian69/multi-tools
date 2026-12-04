@@ -5,50 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BhasaBot — Bangla ⇄ English Translator & Grammar Auto-Fixer</title>
 
-  <!-- Tailwind CSS for clean, responsive styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter for UI/English + Noto Sans Bengali for crisp Bangla script -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'media',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans Bengali', 'sans-serif'],
-            bengali: ['Noto Sans Bengali', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-            },
-            emeraldCustom: {
-              500: '#10b981',
-              600: '#059669',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Prebuilt local utility styles: no runtime CSS framework or font download. -->
+  <link rel="stylesheet" href="./css/bhasabot.css?v=20261204-2" />
 
   <style>
     *, *::before, *::after { -webkit-tap-highlight-color: transparent !important; }
     button, a, input, textarea, select, [role="button"] { -webkit-tap-highlight-color: transparent !important; }
     /* Base typography & smooth scrollbars */
     body {
-      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      font-family: system-ui, 'Noto Sans Bengali', 'Nirmala UI', sans-serif;
     }
     .bn-text {
-      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+      font-family: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
       line-height: 1.75;
     }
     /* Custom subtle scrollbar */
@@ -4014,6 +3982,86 @@ yield|উৎপাদন করা
         }
         if (dictFilterSelect) {
           dictFilterSelect.addEventListener('change', () => renderDictSearch(dictSearchInput ? dictSearchInput.value : ''));
+          // Replace the browser-native select menu with an accessible site-owned dropdown.
+          const wrapper = document.createElement('div');
+          wrapper.className = 'bhasabot-select-wrap';
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'bhasabot-select-trigger';
+          trigger.setAttribute('aria-haspopup', 'listbox');
+          trigger.setAttribute('aria-expanded', 'false');
+          const valueLabel = document.createElement('span');
+          const caret = document.createElement('span');
+          caret.className = 'bhasabot-select-caret';
+          caret.setAttribute('aria-hidden', 'true');
+          caret.textContent = '⌄';
+          trigger.append(valueLabel, caret);
+          const menu = document.createElement('div');
+          menu.className = 'bhasabot-select-menu';
+          menu.setAttribute('role', 'listbox');
+          menu.hidden = true;
+          const options = [...dictFilterSelect.options].map(option => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'bhasabot-select-option';
+            item.setAttribute('role', 'option');
+            item.dataset.value = option.value;
+            item.textContent = option.textContent;
+            item.addEventListener('click', () => {
+              dictFilterSelect.value = option.value;
+              dictFilterSelect.dispatchEvent(new Event('change', { bubbles: true }));
+              closeMenu();
+              trigger.focus();
+            });
+            menu.appendChild(item);
+            return item;
+          });
+          const syncValue = () => {
+            const option = dictFilterSelect.options[dictFilterSelect.selectedIndex];
+            valueLabel.textContent = option?.textContent || 'Choose an option';
+            options.forEach(item => {
+              item.setAttribute('aria-selected', String(item.dataset.value === dictFilterSelect.value));
+              item.tabIndex = item.dataset.value === dictFilterSelect.value ? 0 : -1;
+            });
+          };
+          const closeMenu = () => {
+            menu.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            wrapper.classList.remove('open');
+          };
+          trigger.addEventListener('click', () => {
+            const opening = menu.hidden;
+            menu.hidden = !opening;
+            trigger.setAttribute('aria-expanded', String(opening));
+            wrapper.classList.toggle('open', opening);
+            if (opening) options.find(item => item.dataset.value === dictFilterSelect.value)?.focus();
+          });
+          trigger.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              menu.hidden = false;
+              trigger.setAttribute('aria-expanded', 'true');
+              wrapper.classList.add('open');
+              options.find(item => item.dataset.value === dictFilterSelect.value)?.focus();
+            }
+          });
+          menu.addEventListener('keydown', event => {
+            const currentIndex = options.indexOf(document.activeElement);
+            if (event.key === 'Escape') { event.preventDefault(); closeMenu(); trigger.focus(); }
+            else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              const next = (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+              options[next]?.focus();
+            }
+          });
+          document.addEventListener('click', event => { if (!wrapper.contains(event.target)) closeMenu(); });
+          dictFilterSelect.classList.add('bhasabot-native-select');
+          dictFilterSelect.tabIndex = -1;
+          dictFilterSelect.setAttribute('aria-hidden', 'true');
+          dictFilterSelect.insertAdjacentElement('afterend', wrapper);
+          wrapper.append(trigger, menu);
+          dictFilterSelect.addEventListener('change', syncValue);
+          syncValue();
         }
         if (dictLoadMoreBtn) {
           dictLoadMoreBtn.addEventListener('click', appendDictBatch);
