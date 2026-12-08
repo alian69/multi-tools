@@ -1,9 +1,9 @@
 /* Multi-tools offline shell — versioned cache with resilient, update-first assets. */
 const CACHE_PREFIX = "multi-tools-";
-const CACHE_NAME = "multi-tools-v11";
+const CACHE_NAME = "multi-tools-v12";
 const CORE_FILES = [
   "./", "./index.html", "./bhasabot.html",
-  "./css/style.css?v=20261204-5", "./css/bhasabot.css?v=20261204-2", "./js/tools.js?v=20261204-4", "./js/app.js?v=20261204-5",
+  "./css/style.css?v=20261208-1", "./css/bhasabot.css?v=20261204-2", "./js/tools.js?v=20261208-1", "./js/app.js?v=20261208-1",
   "./manifest.json", "./assets/icon.svg", "./assets/icon-192.png", "./assets/icon-512.png"
 ];
 
