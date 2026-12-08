@@ -366,10 +366,39 @@
     }
   }
 
+  const TOOL_ICON_BY_ID = {
+    calculator:'calculator',percentage:'percent',converter:'scale',words:'type',compare:'search',json:'braces',base64:'binary',password:'key',
+    'image-resize':'image', 'image-compress':'image',case:'type',clean:'broom',random:'dice',date:'calendar',average:'chart',color:'palette',url:'link',timestamp:'clock',
+    notes:'notebook',todo:'check',pomodoro:'timer',lorem:'file',fileinfo:'folder',qr:'qr',hash:'hash',uuid:'fingerprint',jwt:'shield',regex:'regex',
+    'image-convert':'image','image-filters':'sliders',slug:'link',dedupe:'list',bmi:'activity',tip:'receipt',stopwatch:'timer',wheel:'dice',
+    bhasabot:'globe','image-resolution':'ruler','icon-maker':'app','image-info':'image','image-data-url':'code','data-url-image':'image','favicon-maker':'app','image-watermark':'stamp','palette-image':'palette','image-aspect-ratio':'crop',
+    'text-reverse':'type','reading-time':'book','word-frequency':'chart','sort-lines':'list','line-numbers':'list','remove-line-breaks':'text','remove-punctuation':'text','extract-emails':'mail','extract-urls':'link','extract-phones':'phone','find-replace':'search','text-binary':'binary','binary-text':'binary','text-morse':'audio','morse-text':'audio',
+    'html-escape':'code','html-unescape':'code','markdown-html':'markdown','json-csv':'table','csv-json':'table','csv-viewer':'table','duplicate-words':'copy','blank-lines':'list','text-hex':'hash','hex-text':'hash','unicode-inspector':'type','paragraph-counter':'file','sentence-counter':'file','word-wrap':'text','markdown-table':'table',
+    'factorial':'calculator','gcd-lcm':'calculator',ratio:'percent',fraction:'calculator','compound-interest':'chart','loan-payment':'calculator',discount:'tag','sales-tax':'receipt','unit-price':'scale',grade:'graduation',pythagorean:'triangle','triangle-area':'triangle',circle:'circle',rectangle:'square',
+    'time-duration':'clock',age:'calendar','date-add':'calendar',workdays:'calendar','week-number':'calendar',timezone:'globe',countdown:'timer','uuid-validator':'fingerprint','password-strength':'shield',passphrase:'key','color-contrast':'contrast',gradient:'gradient','color-shades':'palette','box-shadow':'layers','border-radius':'square','user-agent':'monitor','browser-support':'check','mime-lookup':'file','file-size':'database','file-hash':'hash',
+    'scientific-calculator':'calculator','svg-viewer':'image','html-viewer':'code','markdown-viewer':'markdown','json-tree-viewer':'braces','text-inspector':'search','code-studio':'terminal','json-formatter':'braces','text-diff':'diff','base64-tool':'binary',temperature:'thermometer','length-converter':'ruler','pressure-converter':'gauge','percentage-change':'percent','color-converter':'palette','color-mixer':'palette','css-specificity':'code','http-status':'globe','spreadsheet-maker':'spreadsheet'
+  };
+  const TOOL_ICON_PATHS = {
+    calculator:'<rect x="4" y="2.5" width="16" height="19" rx="2"/><rect x="7" y="5.5" width="10" height="3" rx=".6"/><path d="M7.5 12h2m5 0h2M7.5 16h2m5 0h2M7.5 19h2m5 0h2"/>',
+    percent:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="m19 5-14 14"/>',scale:'<path d="M12 3v18M5 6h14M7 6l-4 7h8L7 6Zm10 0-4 7h8l-4-7ZM5 21h14"/>',
+    type:'<path d="M4 6V4h16v2M9 20l3-12 3 12M10 16h4"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',braces:'<path d="M8 4H6a2 2 0 0 0-2 2v3a3 3 0 0 1-2 3 3 3 0 0 1 2 3v3a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v3a3 3 0 0 0 2 3 3 3 0 0 0-2 3v3a2 2 0 0 1-2 2h-2"/>',
+    binary:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9v6m0-6h3m-3 3h2m-2 3h3m3-6h2v6h-2z"/>',key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9 2 2-2 2 2 2-3 3-2-2-3 3"/>',
+    image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',broom:'<path d="m14 4 6 6M5 19l9-9M3 21l4-1 4-4-3-3-4 4-1 4Z"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+    chart:'<path d="M4 20V4m0 16h17M7 16l4-5 3 2 6-8"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.2 1-2.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z"/><path d="M7.5 10h.01M10 7.5h.01M14.5 7.5h.01M17 10h.01"/>',link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3A5 5 0 0 0 13.4 3.4l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notebook:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M8 3v18M3 7h2m-2 4h2m-2 4h2m-2 4h2M11 8h6m-6 4h6m-6 4h4"/>',check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 11 2 2 5-5M8 17h8"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m-3 0v3"/>',file:'<path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/>',
+    qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zM17 11v1m4-1v1m-7 3v1"/>',hash:'<path d="M9 3 7 21M17 3l-2 18M4 9h17M3 15h17"/>',fingerprint:'<path d="M12 11a2 2 0 0 0-2 2c0 3-1 5-2 7m4-9a4 4 0 0 1 4 4c0 2-.3 3.7-1 5M6 13a6 6 0 0 1 12 0m-9-8a9 9 0 0 1 12 8M3 10a9 9 0 0 1 3-5m-2 10c-.2 2-.7 4-1.5 5"/>',shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',regex:'<path d="M5 5v14M5 12h6m-2-2 2 2-2 2M15 7l4 4m0-4-4 4M15 15h4v4h-4z"/>',
+    sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    code:'<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-10-4 12"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16m6-16v16"/>',spreadsheet:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18M15 3v18M3 15h18"/>',
+    paintbrush:'<path d="m14 4 6 6-9 9-6-6 9-9Z"/><path d="m5 13-2 2a4 4 0 0 0 4 6c2-1 2-3 2-4"/>',droplet:'<path d="M12 3s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13Z"/>',contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3Z"/>',gradient:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17 20 7"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+    ruler:'<path d="M3 7V4h18v16h-3M3 7h12v13H3zM7 7v4m4-4v2m4-2v4"/>',app:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/>',stamp:'<path d="M7 18h10M8 18v-2a4 4 0 0 1 8 0v2M9 7a3 3 0 1 1 6 0c0 2 2 3 2 5H7c0-2 2-3 2-5Z"/>',book:'<path d="M4 4h11a4 4 0 0 1 4 4v12H8a4 4 0 0 0-4 0V4Z"/><path d="M8 4v16M11 8h5m-5 4h5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',phone:'<path d="M6 3h4l2 5-3 2a14 14 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2C10 20 4 14 4 5a2 2 0 0 1 2-2Z"/>',activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',receipt:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',tag:'<path d="M20 13 13 20 3 10V4h6l11 9Z"/><circle cx="7.5" cy="8" r="1"/>',graduation:'<path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11v5c4 3 8 3 12 0v-5m4-2v7"/>',triangle:'<path d="M12 3 22 20H2L12 3Z"/><path d="M12 10v5m0 2h.01"/>',circle:'<circle cx="12" cy="12" r="9"/>',square:'<rect x="4" y="4" width="16" height="16" rx="2"/>',monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 2 16 2 16 0V5M4 12c0 2 16 2 16 0"/>',thermometer:'<path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/>',gauge:'<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 13 4-4M7 18h10"/>',diff:'<path d="M4 5h16M4 10h8M4 15h16M4 20h8m6-12 2 2 2-2"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 9h18"/>',list:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',crop:'<path d="M6 3v13a2 2 0 0 0 2 2h13M18 21V8a2 2 0 0 0-2-2H3"/><path d="M10 10h8v8"/>',text:'<path d="M4 6h16M4 10h16M4 14h10M4 18h10"/>',audio:'<path d="M4 10v4m4-8v12m4-16v20m4-14v8m4-6v4"/>',markdown:'<path d="M3 5h18v14H3z"/><path d="m7 15 2-6 2 6m-3.2-2h2.4m4-4v6l2-2 2 2V9"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/>'
+  };
+  const CATEGORY_ICON = {Math:'calculator',Text:'type',Developer:'code',Image:'image',General:'sliders',Productivity:'check',Files:'file'};
+  function toolIcon(t) { const name=TOOL_ICON_BY_ID[t.id]||CATEGORY_ICON[t.category]||'app';return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${TOOL_ICON_PATHS[name]||TOOL_ICON_PATHS.app}</svg>`; }
+
   function card(t, openedAt = null) {
     const favorite = state.favorites.includes(t.id);
     const when = openedAt !== null ? `<span class="card-history-time">${openedAt ? esc(new Date(openedAt).toLocaleString()) : "Previously opened"}</span>` : "";
-    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="emoji" aria-hidden="true">${t.emoji}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>${when}<span class="card-open">Open <span aria-hidden="true">↗</span></span></article>`;
+    return `<article class="tool-card" data-tool="${t.id}" tabindex="0" role="button" aria-label="Open ${esc(t.name)}"><div class="tool-card-top"><span class="tool-icon" aria-hidden="true">${toolIcon(t)}</span><span class="tool-category">${esc(t.category)}</span></div><button class="star ${favorite ? "active" : ""}" data-star="${t.id}" aria-label="${favorite ? "Remove" : "Add"} ${esc(t.name)} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>${when}<span class="card-open">Open <span aria-hidden="true">↗</span></span></article>`;
   }
 
   function section(title, items, subtitle = "") {
@@ -484,8 +513,42 @@
     });
   }
 
+  function addCalculatorKeypad(id, tool) {
+    if (id === 'calculator' || id === 'scientific-calculator' || !tool) return;
+    if (tool.category !== 'Math' && !/(calculator|splitter)/i.test(tool.name || '')) return;
+    const workspace = $('#workspace');
+    if (!workspace) return;
+    const numericFields = [...workspace.querySelectorAll('input[type="number"]')];
+    const textFields = [...workspace.querySelectorAll('textarea')].filter(field => !field.closest('.markdown-studio'));
+    if (!numericFields.length && !textFields.length) return;
+    numericFields.forEach(field => { field.type = 'text'; field.inputMode = 'none'; field.autocomplete = 'off'; field.dataset.calcNumeric = '1'; });
+    textFields.forEach(field => { field.inputMode = 'none'; field.dataset.calcNumeric = '1'; });
+    const pad = document.createElement('section');
+    pad.className = 'calculator-input-pad';
+    pad.innerHTML = `<div class="calculator-pad-heading"><strong>On-screen number pad</strong><span id="calculator-pad-target">Tap a number field first</span></div><div class="calculator-pad-keys">${[['7','7'],['8','8'],['9','9'],['⌫','back'],['4','4'],['5','5'],['6','6'],['Clear','clear'],['1','1'],['2','2'],['3','3'],['−','-'],['.','.'],['0','0'],[',',','],['±','sign']].map(([label,value])=>`<button type="button" class="calculator-pad-key ${['back','clear','sign'].includes(value)?'utility':''}" data-pad-key="${value}">${label}</button>`).join('')}</div><p class="small">Use these buttons to enter values without opening the device keyboard.</p>`;
+    workspace.appendChild(pad);
+    let activeField = numericFields[0] || textFields[0] || null;
+    const target = pad.querySelector('#calculator-pad-target');
+    const setActive = field => { if (!field || !field.dataset.calcNumeric) return; activeField = field; target.textContent = field.id ? `Active: ${field.labels?.[0]?.textContent || field.id}` : 'Active field selected'; numericFields.forEach(item=>item.classList.toggle('calc-pad-active',item===field));textFields.forEach(item=>item.classList.toggle('calc-pad-active',item===field)); };
+    [...numericFields, ...textFields].forEach(field => { field.addEventListener('focus',()=>setActive(field));field.addEventListener('pointerdown',()=>setActive(field)); });
+    setActive(activeField);
+    pad.querySelectorAll('[data-pad-key]').forEach(button=>button.addEventListener('click',()=>{
+      if (!activeField || !document.contains(activeField)) { showToast('Tap a number field first.'); return; }
+      const key=button.dataset.padKey;let value=activeField.value||'';
+      if(key==='clear') value='';
+      else if(key==='back') value=value.slice(0,-1);
+      else if(key==='sign') { if(value.startsWith('-'))value=value.slice(1);else if(value)value='-'+value; }
+      else if(key===',' && activeField.tagName==='TEXTAREA') value+=' ';
+      else value+=key;
+      activeField.value=value;
+      dispatchControlChange(activeField);
+      activeField.focus({preventScroll:true});
+      target.textContent=`Active: ${activeField.id || 'input'}`;
+    }));
+  }
+
   function toolHead(t) {
-    return `<div class="tool-top"><button class="back" id="back" type="button"><span aria-hidden="true">←</span> All tools</button><div class="tool-heading-copy"><span class="eyebrow">${esc(t.category.toUpperCase())} TOOL</span><h2>${t.emoji} ${esc(t.name)}</h2><p>${esc(t.desc)}</p></div><button class="tool-help-button" id="tool-help" type="button" aria-label="About this tool and how to use it" title="About this tool">?</button></div>`;
+    return `<div class="tool-top"><button class="back" id="back" type="button"><span aria-hidden="true">←</span> All tools</button><div class="tool-heading-copy"><span class="eyebrow">${esc(t.category.toUpperCase())} TOOL</span><h2><span class="tool-heading-icon">${toolIcon(t)}</span>${esc(t.name)}</h2><p>${esc(t.desc)}</p></div><button class="tool-help-button" id="tool-help" type="button" aria-label="About this tool and how to use it" title="About this tool">?</button></div>`;
   }
 
   function field(id, label, placeholder = "", type = "text", value = "") {
@@ -506,6 +569,13 @@
 
   function copyBtn(id = "copy-out") {
     return `<button class="btn" id="${id}" type="button">Copy output</button>`;
+  }
+
+  async function copyTextToClipboard(value) {
+    const text=String(value??'');
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+    const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';field.style.pointerEvents='none';document.body.appendChild(field);field.select();
+    const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard access is unavailable.');return true;
   }
 
   function showToast(message) {
@@ -716,9 +786,30 @@
     });
 
     root.querySelectorAll('#workspace input[type="color"]').forEach(input=>{
-      if(input.dataset.customized)return;input.dataset.customized='1';input.type='text';input.classList.add('custom-color-input');input.removeAttribute('style');input.maxLength=7;input.placeholder='#16A36A';
-      const wrapper=document.createElement('div');wrapper.className='custom-color-wrap';const parent=input.parentNode;parent.insertBefore(wrapper,input);wrapper.appendChild(input);
-      const swatches=document.createElement('div');swatches.className='custom-color-swatches';['#0B1220','#FFFFFF','#16A36A','#087C49','#2C6BED','#E34B4B','#F3B63F','#8B5CF6','#14B8A6','#F472B6','#64748B','#111827'].forEach(color=>{const b=document.createElement('button');b.type='button';b.title=color;b.setAttribute('aria-label',`Set colour ${color}`);b.style.setProperty('--swatch',color);b.onclick=()=>{input.value=color;dispatchControlChange(input);};swatches.appendChild(b);});wrapper.appendChild(swatches);
+      if(input.dataset.customized)return;
+      input.dataset.customized='1';const initial=input.value||'#16a36a';input.type='text';input.classList.add('custom-color-input');input.removeAttribute('style');input.maxLength=7;input.placeholder='#16A36A';input.autocomplete='off';input.spellcheck=false;
+      const wrapper=document.createElement('div');wrapper.className='custom-color-control';const parent=input.parentNode;parent.insertBefore(wrapper,input);wrapper.appendChild(input);
+      const preview=document.createElement('span');preview.className='custom-color-preview';preview.setAttribute('aria-hidden','true');wrapper.appendChild(preview);
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='custom-color-toggle';toggle.textContent='Choose colour';toggle.setAttribute('aria-expanded','false');wrapper.appendChild(toggle);
+      const panel=document.createElement('div');panel.className='custom-color-panel';panel.hidden=true;panel.innerHTML=`<div class="custom-color-sv" role="slider" aria-label="Colour saturation and brightness" tabindex="0"><span class="custom-color-marker"></span></div><label class="custom-color-hue-label">Hue <input class="custom-color-hue" type="range" min="0" max="360" value="140" aria-label="Hue"></label><div class="custom-color-swatches" aria-label="Preset colours"></div>`;wrapper.appendChild(panel);
+      const sv=panel.querySelector('.custom-color-sv'),marker=panel.querySelector('.custom-color-marker'),hueInput=panel.querySelector('.custom-color-hue'),swatches=panel.querySelector('.custom-color-swatches');
+      const palette=['#0B1220','#FFFFFF','#16A36A','#087C49','#2C6BED','#E34B4B','#F3B63F','#8B5CF6','#14B8A6','#F472B6','#64748B','#111827','#F97316','#84CC16','#06B6D4','#A855F7','#EC4899','#64748B'];
+      palette.forEach(color=>{const button=document.createElement('button');button.type='button';button.className='custom-color-swatch';button.title=color;button.setAttribute('aria-label',`Choose ${color}`);button.style.setProperty('--swatch',color);button.addEventListener('click',()=>setHex(color));swatches.appendChild(button);});
+      const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+      const hexToHsv=hex=>{const h=String(hex).replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return {h:140,s:.8,v:.65};const rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),max=Math.max(...rgb),min=Math.min(...rgb),d=max-min;let hue=0;if(d){if(max===rgb[0])hue=60*(((rgb[1]-rgb[2])/d)%6);else if(max===rgb[1])hue=60*((rgb[2]-rgb[0])/d+2);else hue=60*((rgb[0]-rgb[1])/d+4);}return {h:(hue+360)%360,s:max?d/max:0,v:max};};
+      const hsvToHex=(h,s,v)=>{const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c/2;let rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('').toUpperCase();};
+      let hsv=hexToHsv(initial);
+      const refreshPicker=()=>{const h=`hsl(${hsv.h} 100% 50%)`;sv.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,${h})`;marker.style.left=`${hsv.s*100}%`;marker.style.top=`${(1-hsv.v)*100}%`;hueInput.value=String(Math.round(hsv.h));preview.style.background=input.value;};
+      const syncFromHex=()=>{if(/^#[0-9a-f]{6}$/i.test(input.value)){hsv=hexToHsv(input.value);refreshPicker();}};
+      const setHex=hex=>{input.value=hex.toUpperCase();syncFromHex();dispatchControlChange(input);};
+      const setFromHSV=()=>setHex(hsvToHex(hsv.h,hsv.s,hsv.v));
+      toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){syncFromHex();}});
+      input.addEventListener('input',syncFromHex);
+      hueInput.addEventListener('input',()=>{hsv.h=Number(hueInput.value);setFromHSV();});
+      const moveSV=event=>{const rect=sv.getBoundingClientRect();if(!rect.width||!rect.height)return;hsv.s=clamp((event.clientX-rect.left)/rect.width,0,1);hsv.v=1-clamp((event.clientY-rect.top)/rect.height,0,1);setFromHSV();};
+      sv.addEventListener('pointerdown',event=>{sv.setPointerCapture?.(event.pointerId);moveSV(event);});sv.addEventListener('pointermove',event=>{if(event.buttons)moveSV(event);});
+      sv.addEventListener('keydown',event=>{const step=event.shiftKey ? 0.1 : 0.03;if(event.key==='ArrowLeft')hsv.s=clamp(hsv.s-step,0,1);else if(event.key==='ArrowRight')hsv.s=clamp(hsv.s+step,0,1);else if(event.key==='ArrowUp')hsv.v=clamp(hsv.v+step,0,1);else if(event.key==='ArrowDown')hsv.v=clamp(hsv.v-step,0,1);else return;event.preventDefault();setFromHSV();});
+      refreshPicker();
     });
   }
 
@@ -730,7 +821,7 @@
       'fileinfo': {what:'Reads the metadata exposed by the browser File API, inspects file signature bytes and can calculate a SHA-256 checksum for smaller files.',steps:['Select one local file.','Review the file name, extension, reported and inferred MIME type, byte sizes, modification timestamps, signature bytes, and available text/image/audio/video details.','Choose Calculate SHA-256 for a checksum, or Copy all details to copy the report.'],limits:'For browser security, the full device path, creation time and some internal document metadata are not exposed. Very large files are not hashed to avoid excessive memory use.'},
       'html-viewer': {what:'Reads HTML source and displays a sandboxed local preview with scripts disabled.',steps:['Open an HTML file or paste markup.','Choose Run safe preview.','Review the rendered page and source below it.'],limits:'Scripts and external resources are blocked in the preview.'},
       'svg-viewer': {what:'Loads SVG markup or a local SVG file, sanitizes active and external content, then displays the vector image.',steps:['Open an SVG file or paste SVG markup.','Choose Render SVG.','Review the preview and basic document information.'],limits:'Scripts, embedded foreign content and external resource references are removed.'},
-      'markdown-viewer': {what:'Renders a local Markdown document as formatted headings, lists, links, quotes and code blocks.',steps:['Paste Markdown or open a .md file.','The preview updates as you edit.','Copy the original source when needed.'],limits:'The renderer supports common Markdown features; it does not load remote extensions.'},
+      'markdown-viewer': {what:'A local Markdown editor and live preview with formatting controls, tables, nested lists, task lists, links, images and fenced code blocks.',steps:['Paste Markdown or open a .md file.','Use the toolbar to insert common Markdown syntax; the preview updates as you type.','Copy the source or rendered HTML, or download the document as a .md file.'],limits:'Raw HTML is escaped for safety. Relative image and link paths depend on the browser location because local file paths are not exposed.'},
       'temperature': {what:'Converts temperatures between Celsius, Fahrenheit and Kelvin.',steps:['Enter a temperature value.','Select the source and target units.','Run the conversion to see the converted temperature.'],limits:'Values below absolute zero are rejected.'},
       'length-converter': {what:'Converts common metric and imperial length units.',steps:['Enter a distance.','Choose the original and target units.','Read the result and its equivalent in metres.'],limits:'Uses exact standard unit factors for the supported units.'},
       'pressure-converter': {what:'Converts pressure values between Pa, kPa, bar, psi and atm.',steps:['Enter a pressure value.','Choose source and target units.','Run the conversion.'],limits:'The result is a unit conversion; it does not determine whether a pressure is safe for a particular system.'},
@@ -751,7 +842,7 @@
     current=id;activeLibraryTab='';document.body.classList.add('tool-mode');document.body.classList.remove('bhasabot-mode');
     const guide=toolHelpCopy(tool);
     const oldHelp=content.querySelector('.tool-help-view');if(oldHelp)oldHelp.remove();
-    content.insertAdjacentHTML('beforeend',`<div class="tool-help-view"><div class="tool-help-top"><button class="back" id="help-back" type="button">← Back to ${esc(tool.name)}</button><span class="eyebrow">TOOL GUIDE</span></div><div class="tool-help-content"><span class="help-tool-icon">${tool.emoji}</span><h1>About ${esc(tool.name)}</h1><p class="help-intro">${esc(guide.what)}</p><section><h2>How to use it</h2><ol>${guide.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></section><section><h2>What it can do</h2><p>${esc(tool.desc)} This tool is part of the local-first Multi-tools workspace and does not require an account.</p></section><section><h2>Limits and privacy</h2><p>${esc(guide.limits)} Inputs stay in this browser unless the tool explicitly states that an external service is used.</p></section></div></div>`);
+    content.insertAdjacentHTML('beforeend',`<div class="tool-help-view"><div class="tool-help-top"><button class="back" id="help-back" type="button">← Back to ${esc(tool.name)}</button><span class="eyebrow">TOOL GUIDE</span></div><div class="tool-help-content"><span class="help-tool-icon">${toolIcon(tool)}</span><h1>About ${esc(tool.name)}</h1><p class="help-intro">${esc(guide.what)}</p><section><h2>How to use it</h2><ol>${guide.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></section><section><h2>What it can do</h2><p>${esc(tool.desc)} This tool is part of the local-first Multi-tools workspace and does not require an account.</p></section><section><h2>Limits and privacy</h2><p>${esc(guide.limits)} Inputs stay in this browser unless the tool explicitly states that an external service is used.</p></section></div></div>`);
     document.title=`About ${tool.name} — Multi-tools`;
     $('#help-back').onclick=goBackInApp;
   }
@@ -781,6 +872,7 @@
       : toolHead(t) + `<div class="panel" id="workspace">${renderTool(id, params)}</div><div class="tool-management"><div class="row"><button class="btn" id="fav-tool" type="button">${state.favorites.includes(id) ? "★ Remove favorite" : "☆ Add favorite"}</button><button class="btn" id="pin-tool" type="button">${state.pinned.includes(id) ? "Unpin tool" : "Pin tool"}</button><button class="btn subtle-danger" id="hide-tool" type="button">Hide</button></div></div><div class="privacy-note"><span aria-hidden="true">◈</span><p>${esc(privacyCopy)}</p></div>`;
     content.innerHTML = id === 'bhasabot' ? html : `<div class="tool-view">${html}</div>`;
     if (id !== 'bhasabot') upgradeCustomControls(content);
+    addCalculatorKeypad(id, t);
     const backButton = $('#back'); if (backButton) backButton.onclick = goBackInApp;
     const helpButton = $('#tool-help'); if (helpButton) helpButton.onclick = () => showToolHelp(id);
     const favButton = $("#fav-tool"); if (favButton) favButton.onclick = () => toggle("favorites", id);
@@ -825,9 +917,13 @@
       case "html-viewer":
         return `<div class="filedrop"><label for="html-file">Open an HTML file</label><input id="html-file" type="file" accept=".html,.htm,text/html"></div><label for="html-source">HTML source</label><textarea id="html-source" spellcheck="false" placeholder="Paste HTML code here…"></textarea><div class="row"><button class="btn primary" id="html-preview-btn" type="button">Run safe preview</button><button class="btn" id="html-source-copy" type="button">Copy source</button><button class="btn" id="html-clear" type="button">Clear</button></div><div class="viewer-tabs"><span>Live preview (scripts disabled)</span><span>Sandboxed</span></div><iframe id="html-preview" class="code-preview-frame" title="Sandboxed HTML preview" sandbox=""></iframe><pre class="code-source-view"><code id="html-code-display">HTML source will be shown here.</code></pre><p class="small">Scripts, forms and top-level navigation are disabled in the preview. External resources are blocked.</p>`;
       case "markdown-viewer":
-        return `<div class="filedrop"><label for="markdown-file">Open a Markdown file</label><input id="markdown-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></div><label for="markdown-source">Markdown source</label><textarea id="markdown-source" spellcheck="false" placeholder="# Your document\n\nWrite or paste Markdown here…"></textarea><div class="row"><button class="btn primary" id="markdown-render" type="button">Render Markdown</button><button class="btn" id="markdown-copy" type="button">Copy source</button><button class="btn" id="markdown-clear" type="button">Clear</button></div><article id="markdown-preview" class="markdown-preview"><p class="small">Formatted Markdown will appear here.</p></article>`;
+        return `<div class="markdown-studio"><div class="markdown-toolbar" aria-label="Markdown formatting toolbar">${[['H1','heading1'],['H2','heading2'],['H3','heading3'],['B','bold'],['I','italic'],['S','strike'],['` Code','inline-code'],['Link','link'],['Image','image'],['• List','ul'],['1. List','ol'],['☑ Task','task'],['Quote','quote'],['Code block','code'],['Table','table'],['Rule','hr']].map(([label,action])=>`<button type="button" class="btn" data-md-action="${action}">${label}</button>`).join('')}</div><div class="markdown-filebar"><label class="markdown-file-button" for="markdown-file">Open .md file</label><input id="markdown-file" type="file" accept=".md,.markdown,text/markdown,text/plain"><span id="markdown-file-name">No file selected</span></div><div class="markdown-workspace"><section class="markdown-editor-pane"><div class="markdown-pane-title"><strong>Markdown source</strong><span id="markdown-count">0 characters</span></div><textarea id="markdown-source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="# Your document
+
+Write or paste Markdown here…"></textarea></section><section class="markdown-preview-pane"><div class="markdown-pane-title"><strong>Preview</strong><span>Live rendering</span></div><article id="markdown-preview" class="markdown-preview"><p class="small">Your formatted document will appear here.</p></article></section></div><div class="row markdown-actions"><button class="btn primary" id="markdown-render" type="button">Render preview</button><button class="btn" id="markdown-copy" type="button">Copy Markdown</button><button class="btn" id="markdown-copy-html" type="button">Copy HTML</button><button class="btn" id="markdown-download" type="button">Download .md</button><button class="btn" id="markdown-clear" type="button">Clear</button></div><p class="small">Supports headings, nested lists, task lists, tables, links, images, blockquotes, fenced code, inline formatting and horizontal rules. Raw HTML is displayed as text for safety.</p></div>`;
       case "json-tree-viewer":
         return `<label for="json-tree-source">JSON data</label><textarea id="json-tree-source" spellcheck="false" placeholder='{"name":"Alian","tools":["calculator","viewer"]}'></textarea><div class="row"><button class="btn primary" id="json-tree-render" type="button">Build JSON tree</button><button class="btn" id="json-tree-clear" type="button">Clear</button></div><div id="json-tree-output" class="json-tree-output"></div>`;
+      case "spreadsheet-maker":
+        return `<div class="spreadsheet-maker"><div class="spreadsheet-toolbar"><button class="btn primary" id="sheet-add-row" type="button">＋ Add row</button><button class="btn" id="sheet-add-col" type="button">＋ Add column</button><button class="btn" id="sheet-import" type="button">Import CSV</button><input id="sheet-file" class="visually-hidden" type="file" accept=".csv,text/csv,text/plain"><button class="btn" id="sheet-export" type="button">Export CSV</button><button class="btn" id="sheet-clear" type="button">Clear sheet</button></div><div class="sheet-formula-bar"><span id="sheet-address">A1</span><label class="visually-hidden" for="sheet-formula">Cell value or formula</label><input id="sheet-formula" type="text" spellcheck="false" placeholder="Enter a value or formula such as =SUM(A1:A5)"><button class="btn" id="sheet-apply" type="button">Apply</button></div><div class="sheet-grid-wrap"><table id="sheet-grid" class="sheet-grid" aria-label="Editable spreadsheet"><thead></thead><tbody></tbody></table></div><div class="sheet-status"><span id="sheet-status">8 rows × 8 columns</span><span>Formulas: =A1+B1 · =SUM(A1:A8) · =AVERAGE(B1:B8) · =MIN() · =MAX() · =COUNT()</span></div><p class="small">Cells recalculate locally. Formula references support A1-style cells, ranges, SUM, AVERAGE, MIN, MAX and COUNT. Import and export use CSV files.</p></div>`;
       case "code-studio":
         return `<div class="code-studio">
           <div class="code-studio-toolbar"><label class="code-language-label" for="code-language">Language</label><select id="code-language" class="field">${CODE_LANGUAGES.map(item=>`<option value="${item.id}">${item.name}</option>`).join('')}</select><label class="code-open-button" for="code-file">Open file</label><input id="code-file" class="visually-hidden" type="file"><button class="btn" id="code-copy" type="button">Copy</button><button class="btn" id="code-save" type="button">Save</button><button class="btn" id="code-format" type="button">Format</button></div>
@@ -847,7 +943,7 @@
       case "text-inspector":
         return `<label for="text-inspector-source">Text to inspect</label><textarea id="text-inspector-source" placeholder="Paste text here…"></textarea><div id="text-inspector-output" class="result">Enter text to see its details.</div>`;
       case "calculator":
-        return `<label>Expression (parentheses and basic operators)</label><input class="field" id="expr" value="${esc(p.expr || "")}" placeholder="e.g. (12+8)*3"><div class="row"><button class="btn primary" id="calc">Calculate</button>${copyBtn()}</div><div class="result" id="out"></div><p class="small">Evaluated safely with a local arithmetic parser. No eval or code execution.</p>`;
+        return `<div class="basic-calculator"><label for="expr">Expression</label><input class="field calculator-display" id="expr" value="${esc(p.expr || "")}" placeholder="0" readonly inputmode="none" aria-label="Calculator display"><div class="basic-calculator-keys">${[['AC','clear'],['DEL','back'],['(', '('],[')',' )'],['%','%'],['7','7'],['8','8'],['9','9'],['÷','/'],['4','4'],['5','5'],['6','6'],['×','*'],['1','1'],['2','2'],['3','3'],['−','-'],['0','0'],['.','.'],['Ans','ans'],['+','+'],['=','=']].map(([label,value])=>`<button class="basic-calc-key ${['clear','back'].includes(value)?'utility':''} ${value==='='?'equals':''}" type="button" data-basic-key="${esc(value.trim())}">${label}</button>`).join('')}</div><div class="row"><button class="btn primary" id="calc" type="button">Calculate</button>${copyBtn()}</div><div class="result" id="out"></div><p class="small">Use the on-screen keys. Expressions are parsed locally without eval or code execution.</p></div>`;
       case "percentage":
         return field("pct", "Percentage (%)", "25", "number", p.pct ?? "") + field("val", "Of number", "800", "number", p.val ?? "") + `<div class="row"><button class="btn primary" id="calc">Calculate</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "converter":
@@ -876,7 +972,7 @@
       case "average":
         return textArea("text", "Numbers (comma, space or line separated)") + `<div class="row"><button class="btn primary" id="calc">Analyze</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "color":
-        return field("hex", "HEX color", "#336699", "text", "#336699") + `<label for="picker">Color picker</label><input type="color" id="picker" value="#336699" class="field" style="height:48px;padding:4px"><div class="row">${copyBtn()}</div><div class="result" id="out"></div>`;
+        return field("hex", "HEX colour", "#336699", "text", "#336699") + `<label for="picker">Custom colour picker</label><input type="color" id="picker" value="#336699" class="field"><div class="color-live-preview"><div id="color-preview-swatch" class="color-live-swatch" aria-label="Selected colour preview"></div><div><strong id="color-preview-hex">#336699</strong><span>Live colour preview</span></div></div><div class="row"><button class="btn" id="color-copy-hex" type="button">Copy HEX</button><button class="btn" id="color-copy-rgb" type="button">Copy RGB</button><button class="btn" id="color-copy-css" type="button">Copy CSS</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "url":
         return textArea("text", "Text / URL") + `<div class="row"><button class="btn primary" id="encode">Encode</button><button class="btn" id="decode">Decode</button>${copyBtn()}</div><div class="result" id="out"></div>`;
       case "timestamp":
@@ -963,7 +1059,7 @@
     "countdown": [{id:"target",label:"Target date and time",type:"datetime-local"}],
     "color-contrast": [{id:"foreground",label:"Text colour",type:"color",value:"#163b2c"},{id:"background",label:"Background colour",type:"color",value:"#ffffff"}],
     "gradient": [{id:"c1",label:"First colour",type:"color",value:"#16a36a"},{id:"c2",label:"Second colour",type:"color",value:"#b5f3d4"},{id:"angle",label:"Angle (degrees)",type:"number",value:"135"}],
-    "color-shades": [{id:"hex",label:"Base HEX colour",placeholder:"#16a36a",value:"#16a36a"}],
+    "color-shades": [{id:"hex",label:"Base HEX colour",type:"color",placeholder:"#16a36a",value:"#16a36a"}],
     "box-shadow": [{id:"x",label:"Horizontal offset (px)",type:"number",value:"0"},{id:"y",label:"Vertical offset (px)",type:"number",value:"8"},{id:"blur",label:"Blur (px)",type:"number",value:"24"},{id:"spread",label:"Spread (px)",type:"number",value:"0"},{id:"opacity",label:"Opacity (0–1)",type:"number",value:"0.18"}],
     "border-radius": [{id:"tl",label:"Top-left (px)",type:"number",value:"12"},{id:"tr",label:"Top-right (px)",type:"number",value:"12"},{id:"br",label:"Bottom-right (px)",type:"number",value:"12"},{id:"bl",label:"Bottom-left (px)",type:"number",value:"12"}],
     "mime-lookup": [{id:"extension",label:"File extension",placeholder:".pdf or pdf"}],
@@ -975,7 +1071,7 @@
     "length-converter": [{id:"value",label:"Length",type:"number",placeholder:"100"},{id:"from",label:"From unit",type:"select",options:[["m","Metres (m)"],["km","Kilometres (km)"],["cm","Centimetres (cm)"],["mm","Millimetres (mm)"],["in","Inches (in)"],["ft","Feet (ft)"],["yd","Yards (yd)"],["mi","Miles (mi)"]]},{id:"to",label:"To unit",type:"select",options:[["cm","Centimetres (cm)"],["m","Metres (m)"],["km","Kilometres (km)"],["mm","Millimetres (mm)"],["in","Inches (in)"],["ft","Feet (ft)"],["yd","Yards (yd)"],["mi","Miles (mi)"]]}],
     "pressure-converter": [{id:"value",label:"Pressure",type:"number",placeholder:"1"},{id:"from",label:"From unit",type:"select",options:[["Pa","Pascal (Pa)"],["kPa","Kilopascal (kPa)"],["bar","Bar"],["psi","Pound per square inch (psi)"],["atm","Atmosphere (atm)"]]},{id:"to",label:"To unit",type:"select",options:[["kPa","Kilopascal (kPa)"],["Pa","Pascal (Pa)"],["bar","Bar"],["psi","Pound per square inch (psi)"],["atm","Atmosphere (atm)"]]}],
     "percentage-change": [{id:"old",label:"Original value",type:"number",placeholder:"80"},{id:"new",label:"New value",type:"number",placeholder:"100"}],
-    "color-converter": [{id:"hex",label:"HEX colour",placeholder:"#16A36A",value:"#16A36A"}],
+    "color-converter": [{id:"hex",label:"HEX colour",type:"color",placeholder:"#16A36A",value:"#16A36A"}],
     "color-mixer": [{id:"a",label:"First colour",type:"color",value:"#16a36a"},{id:"b",label:"Second colour",type:"color",value:"#2c6bed"},{id:"amount",label:"Second colour amount (%)",type:"number",value:"50"}],
     "css-specificity": [{id:"selector",label:"CSS selector",placeholder:"#app .tool-card:hover h2"}],
     "http-status": [{id:"code",label:"HTTP status code",type:"number",placeholder:"404"}]
@@ -999,7 +1095,7 @@
       if (id === "icon-maker") options = `<label for="extra-fit">Fit image inside square</label><select id="extra-fit" class="field"><option value="contain">Contain (no crop)</option><option value="stretch">Stretch to square</option></select><label class="checkline"><input id="extra-transparent" type="checkbox" checked> Transparent background</label><div class="row"><button class="btn" id="download-192" disabled>Download icon-192.png</button><button class="btn" id="download-512" disabled>Download icon-512.png</button></div>`;
       if (id === "image-watermark") options = extraFieldMarkup({id:"watermark",label:"Watermark text",placeholder:"© Your name"}) + `<label for="extra-opacity">Opacity</label><input id="extra-opacity" class="field" type="range" min="0.1" max="1" step="0.05" value="0.55">`;
       if (id === "favicon-maker") options = `<p class="small">Creates exact 32×32 and 48×48 PNG files with the full image contained.</p><div class="row"><button class="btn" id="download-favicon-32" disabled>Download favicon-32.png</button><button class="btn" id="download-favicon-48" disabled>Download favicon-48.png</button></div>`;
-      return `<div class="filedrop"><input id="extra-file" type="file" accept="image/*"><p class="small">Choose an image from your device. Processing stays in this browser.</p></div>${options}<div class="row"><button class="btn primary" id="extra-run">${id === "image-resolution" ? "Resize to exact resolution" : id === "icon-maker" ? "Create both icon sizes" : id === "favicon-maker" ? "Create favicons" : id === "image-watermark" ? "Apply watermark" : id === "image-data-url" ? "Encode image" : "Inspect image"}</button></div><div id="extra-preview" class="extra-preview"></div><div class="result" id="out"></div>`;
+      return `<div class="filedrop"><input id="extra-file" type="file" accept="image/*"><p class="small">Choose an image from your device. Processing stays in this browser.</p></div>${options}<div class="row"><button class="btn primary" id="extra-run">${id === "image-resolution" ? "Resize to exact resolution" : id === "icon-maker" ? "Create both icon sizes" : id === "favicon-maker" ? "Create favicons" : id === "image-watermark" ? "Apply watermark" : id === "image-data-url" ? "Encode image" : "Inspect image"}</button>${id === "image-data-url" ? `<button class="btn" id="image-data-copy" type="button" disabled>Copy data URL</button>` : ''}</div><div id="extra-preview" class="extra-preview"></div><div class="result" id="out"></div>`;
     }
     if (id === "data-url-image") return `${textArea("extra-text", "Image data URL", "data:image/png;base64,…") }<div class="row"><button class="btn primary" id="extra-run">Decode and download image</button></div><div class="result" id="out"></div>`;
     if (id === "file-hash") return `<div class="filedrop"><input id="extra-file" type="file"><p class="small">The file is read locally and only its SHA-256 digest is displayed.</p></div><div class="row"><button class="btn primary" id="extra-run">Generate SHA-256</button></div><div class="result" id="out"></div>`;
@@ -1084,7 +1180,7 @@
       case "morse-text": return text.trim().split(/\s*\/\s*/).map(part=>part.trim().split(/\s+/).map(code=>MORSE_REVERSE[code]||"?").join("")).join(" ");
       case "html-escape": case "xml-escape": return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
       case "html-unescape": case "xml-unescape": { const box=document.createElement("textarea"); box.innerHTML=text; return box.value; }
-      case "markdown-html": { let html=esc(text); html=html.replace(/^### (.*)$/gm,"<h3>$1</h3>").replace(/^## (.*)$/gm,"<h2>$1</h2>").replace(/^# (.*)$/gm,"<h1>$1</h1>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/`(.+?)`/g,"<code>$1</code>").replace(/\[(.+?)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2">$1</a>'); return html.split(/\n{2,}/).map(p=>/^<h[1-3]>/.test(p)?p:`<p>${p.replace(/\n/g,"<br>")}</p>`).join("\n"); }
+      case "markdown-html": return renderMarkdownSafe(text);
       case "json-csv": { const a=JSON.parse(text); if(!Array.isArray(a)||!a.length||typeof a[0]!=="object") throw new Error("Input must be a non-empty JSON array of objects."); const headers=[...new Set(a.flatMap(o=>Object.keys(o)))]; return [headers.map(csvCell).join(","),...a.map(o=>headers.map(h=>csvCell(typeof o[h]==="object"&&o[h]!==null?JSON.stringify(o[h]):o[h])).join(","))].join("\n"); }
       case "csv-json": case "csv-viewer": { const rows=parseCSV(text); if(!rows.length||!rows[0].length) throw new Error("Paste CSV data first."); const headers=rows[0].map((h,i)=>h.trim()||`column${i+1}`); const records=rows.slice(1).filter(r=>r.some(c=>c!=="")).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??""]))); return id==="csv-json"?JSON.stringify(records,null,2):`Rows: ${records.length}\nColumns: ${headers.length}\nHeaders: ${headers.join(" · ")}\n\n${JSON.stringify(records.slice(0,100),null,2)}`; }
       case "duplicate-words": { const seen=new Set(); return text.replace(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,w=>{const k=w.toLocaleLowerCase();if(seen.has(k))return "";seen.add(k);return w}).replace(/\s{2,}/g," ").trim(); }
@@ -1120,6 +1216,27 @@
     else {const scale=Math.min(width/img.width,height/img.height);const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(width-w)/2,(height-h)/2,w,h)}
     return canvas;
   }
+  function renderColorToolOutput(id, values, raw, host) {
+    const hex=value=>{let valueText=String(value||'').trim();if(/^#[0-9a-f]{3}$/i.test(valueText))valueText='#'+[...valueText.slice(1)].map(ch=>ch+ch).join('');return /^#[0-9a-f]{6}$/i.test(valueText)?valueText.toUpperCase():'';};
+    const card=(color,label,detail='')=>`<div class="color-result-card"><span class="color-result-swatch" style="background:${hex(color)||'#888888'}"></span><div><strong>${esc(label)}</strong>${detail?`<span>${esc(detail)}</span>`:''}</div><button class="btn color-copy-one" type="button" data-copy-color="${hex(color)}">Copy</button></div>`;
+    let visual='';
+    if(id==='color-mixer'){
+      const a=hex(values.a),b=hex(values.b),amount=Math.max(0,Math.min(100,Number(values.amount)||0))/100;
+      if(a&&b){const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const ar=rgb(a),br=rgb(b),mixed='#'+ar.map((v,i)=>Math.round(v*(1-amount)+br[i]*amount).toString(16).padStart(2,'0')).join('').toUpperCase();visual=`<div class="color-result-grid">${card(a,'First colour')}${card(b,'Second colour')}${card(mixed,'Mixed colour',`${Math.round((1-amount)*100)}% / ${Math.round(amount*100)}% blend`)}</div>`;}
+    } else if(id==='color-shades'){
+      const shades=(String(raw).match(/(?:#[0-9A-F]{6})/gi)||[]);if(shades.length)visual=`<div class="color-result-grid">${shades.map((c,i)=>card(c,i<5?`Lighter ${(i+1)*10}%`:`Darker ${(i-4)*10}%`)).join('')}</div>`;
+    } else if(id==='color-converter'){
+      const color=hex(values.hex);if(color)visual=card(color,'Selected colour','HEX · RGB · RGBA · HSL');
+    } else if(id==='color-contrast'){
+      const fg=hex(values.foreground),bg=hex(values.background);if(fg&&bg)visual=`<div class="contrast-preview" style="color:${fg};background:${bg}"><strong>Sample text</strong><span>Readable contrast preview</span></div>`;
+    } else if(id==='gradient'){
+      const a=hex(values.c1),b=hex(values.c2),angle=Math.max(0,Math.min(360,Number(values.angle)||0));if(a&&b)visual=`<div class="gradient-result-preview" style="background:linear-gradient(${angle}deg,${a},${b})"></div>`;
+    }
+    if(!visual){host.textContent=raw;return;}
+    host.innerHTML=`${visual}<pre class="color-result-code">${esc(raw)}</pre>`;
+    host.querySelectorAll('[data-copy-color]').forEach(button=>button.onclick=()=>copyTextToClipboard(button.dataset.copyColor).then(()=>showToast('HEX colour copied.')).catch(()=>showToast('Copy unavailable.')));
+  }
+
   function wireExtraTool(id) {
     const allIds=new Set(["bhasabot",...EXTRA_TEXT_IDS,...Object.keys(EXTRA_FIELDS),"image-resolution","icon-maker","image-info","image-data-url","data-url-image","favicon-maker","image-watermark","palette-image","image-aspect-ratio","user-agent","browser-support","file-hash"]);
     if(!allIds.has(id)) return false;
@@ -1128,12 +1245,15 @@
     if(!run||!out)return true;
     const values=extraValues();
     const text=()=>$("#extra-text")?.value||"";
+    const imageCopyButton=$("#image-data-copy");
+    if(imageCopyButton) imageCopyButton.onclick=async()=>{const value=out.textContent||'';if(!value.startsWith('data:image/'))return;try{await copyTextToClipboard(value);showToast('Data URL copied.');}catch{showToast('Copy is unavailable in this browser.');}};
     const fileInput=$("#extra-file");
     let selectedFile=null, selectedImage=null, iconBlobs={}, faviconBlobs={}, previewUrl=null;
     if(fileInput) fileInput.onchange=async()=>{
       selectedFile=fileInput.files?.[0]||null; selectedImage=null; iconBlobs={}; faviconBlobs={}; if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
       const preview=$("#extra-preview"); if(preview)preview.innerHTML="";
       ["#download-192","#download-512","#download-favicon-32","#download-favicon-48"].forEach(selector=>{const button=$(selector);if(button)button.disabled=true;});
+      if(imageCopyButton)imageCopyButton.disabled=true;
       if(!selectedFile)return;
       try {
         if(selectedFile.type.startsWith("image/")){
@@ -1186,13 +1306,13 @@
           if(!selectedImage)throw new Error("Choose an image first.");const w=selectedImage.width,h=selectedImage.height,g=gcd(w,h);out.textContent=`File: ${selectedFile.name}\nDimensions: ${w} × ${h} px\nAspect ratio: ${w/g}:${h/g}\nMegapixels: ${(w*h/1000000).toFixed(2)} MP\nFormat: ${selectedFile.type||"Unknown"}\nFile size: ${(selectedFile.size/1024).toFixed(2)} KB`;return;
         }
         if(id==="image-data-url"){
-          if(!selectedFile)throw new Error("Choose an image first.");const reader=new FileReader();reader.onload=()=>{out.textContent=String(reader.result||"")};reader.onerror=()=>{out.textContent="Could not read the image."};reader.readAsDataURL(selectedFile);return;
+          if(!selectedFile)throw new Error("Choose an image first.");const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");out.textContent=value;if(imageCopyButton)imageCopyButton.disabled=!value.startsWith('data:image/');};reader.onerror=()=>{out.textContent="Could not read the image.";if(imageCopyButton)imageCopyButton.disabled=true;};reader.readAsDataURL(selectedFile);return;
         }
         if(id==="image-watermark"){
           if(!selectedImage)throw new Error("Choose an image first.");const label=String(v.watermark||"").trim();if(!label)throw new Error("Enter watermark text.");const c=document.createElement("canvas");c.width=selectedImage.width;c.height=selectedImage.height;const ctx=c.getContext("2d");ctx.drawImage(selectedImage,0,0);const fontSize=Math.max(16,Math.round(c.width*.035));ctx.font=`600 ${fontSize}px sans-serif`;ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillStyle=`rgba(255,255,255,${Math.max(.1,Math.min(1,Number(v.opacity)||.55))})`;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=3;ctx.fillText(label,c.width-fontSize*.7,c.height-fontSize*.65);downloadBlob(await canvasBlob(c),"watermarked-image.png");out.textContent="Watermark applied. Download started.";return;
         }
         if(id==="palette-image"){
-          if(!selectedImage)throw new Error("Choose an image first.");const c=document.createElement("canvas");c.width=64;c.height=64;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(selectedImage,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,map=new Map();for(let i=0;i<data.length;i+=16){if(data[i+3]<100)continue;const rgb=[data[i],data[i+1],data[i+2]].map(n=>Math.round(n/32)*32);const hex="#"+rgb.map(n=>Math.min(255,n).toString(16).padStart(2,"0")).join("");map.set(hex,(map.get(hex)||0)+1)}out.textContent=[...map].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([hex,n])=>`${hex}  ·  ${n} sampled pixels`).join("\n");return;
+          if(!selectedImage)throw new Error("Choose an image first.");const c=document.createElement("canvas");c.width=64;c.height=64;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(selectedImage,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,map=new Map();for(let i=0;i<data.length;i+=16){if(data[i+3]<100)continue;const rgb=[data[i],data[i+1],data[i+2]].map(n=>Math.round(n/32)*32);const hex="#"+rgb.map(n=>Math.min(255,n).toString(16).padStart(2,"0")).join("");map.set(hex,(map.get(hex)||0)+1)}const colors=[...map].sort((a,b)=>b[1]-a[1]).slice(0,12);out.innerHTML=`<div class="color-result-grid">${colors.map(([hex,count])=>`<div class="color-result-card"><span class="color-result-swatch" style="background:${hex}"></span><div><strong>${hex.toUpperCase()}</strong><span>${count} sampled pixels</span></div><button class="btn color-copy-one" type="button" data-copy-color="${hex}">Copy</button></div>`).join('')}</div>`;out.querySelectorAll('[data-copy-color]').forEach(button=>button.onclick=()=>copyTextToClipboard(button.dataset.copyColor).then(()=>showToast('HEX colour copied.')).catch(()=>showToast('Copy unavailable.')));return;
         }
         if(id==="user-agent"){
           let hints={};
@@ -1217,7 +1337,7 @@
         if(id==="browser-support"){
           const checks={"Canvas":"canvas" in document.createElement("canvas"),"Web Crypto":"crypto" in window&&!!crypto.subtle,"Local storage":(()=>{try{localStorage.setItem("__mt_test","1");localStorage.removeItem("__mt_test");return true}catch{return false}})(),"IndexedDB":"indexedDB" in window,"Service workers":"serviceWorker" in navigator,"WebP export":(()=>{try{return document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp")}catch{return false}})(),"Clipboard API":"clipboard" in navigator,"File API":"File" in window,"OffscreenCanvas":"OffscreenCanvas" in window};out.textContent=Object.entries(checks).map(([k,b])=>`${b?"✓":"✕"} ${k}: ${b?"Supported":"Not supported"}`).join("\n");return;
         }
-        if(!EXTRA_TEXT_IDS.has(id)) { out.textContent=runExtraCalculation(id,{...v,text:text()}); return; }
+        if(!EXTRA_TEXT_IDS.has(id)) { const result=runExtraCalculation(id,{...v,text:text()});if(['color-contrast','gradient','color-shades','color-converter','color-mixer'].includes(id))renderColorToolOutput(id,v,result,out);else out.textContent=result;return; }
         const result=extraTextOperation(id,text(),v);out.textContent=result;
       } catch(e){out.textContent=`Unable to complete: ${e.message||e}`}
     };
@@ -1279,24 +1399,22 @@
     const out = $("#out");
     const copyBtnEl = $("#copy-out");
     if (copyBtnEl) {
-      copyBtnEl.onclick = () => {
+      copyBtnEl.onclick = async () => {
         if (!out || !out.textContent) return;
-        navigator.clipboard?.writeText(out.textContent).then(() => {
+        try {
+          await copyTextToClipboard(out.textContent);
           const orig = copyBtnEl.textContent;
           copyBtnEl.textContent = "Copied!";
           setTimeout(() => { copyBtnEl.textContent = orig; }, 1200);
-        }).catch(() => {});
+        } catch { showToast('Copy is unavailable in this browser.'); }
       };
     }
 
     if (id === "calculator") {
-      $("#calc").onclick = () => {
-        try {
-          out.textContent = safeEvalMath($("#expr").value);
-        } catch (e) {
-          out.textContent = e.message;
-        }
-      };
+      const expression=$("#expr");let lastAnswer=0;
+      const calculate=()=>{try{lastAnswer=safeEvalMath(expression.value);out.textContent=String(lastAnswer);expression.value=String(lastAnswer);}catch(e){out.textContent=e.message;}};
+      $("#calc").onclick=calculate;
+      document.querySelectorAll('[data-basic-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.basicKey;if(key==='clear'){expression.value='';out.textContent='';return;}if(key==='back'){expression.value=expression.value.slice(0,-1);return;}if(key==='='){calculate();return;}if(key==='ans'){expression.value+=String(lastAnswer);return;}expression.value+=key;});
     }
 
     if (id === "percentage") {
@@ -1483,20 +1601,14 @@
     }
 
     if (id === "color") {
-      let h = $("#hex"), p = $("#picker");
-      function update(v) {
-        h.value = v;
-        if (/^#[0-9a-f]{6}$/i.test(v)) {
-          p.value = v;
-          let r = parseInt(v.slice(1, 3), 16), g = parseInt(v.slice(3, 5), 16), b = parseInt(v.slice(5, 7), 16);
-          out.textContent = `HEX: ${v.toUpperCase()}\nRGB: rgb(${r}, ${g}, ${b})`;
-        } else {
-          out.textContent = "Enter a valid 6-digit HEX color (e.g. #336699).";
-        }
-      }
-      h.oninput = () => update(h.value.trim());
-      p.oninput = () => update(p.value);
-      update(h.value);
+      const hexInput=$("#hex"), picker=$("#picker"), preview=$("#color-preview-swatch"), previewHex=$("#color-preview-hex");
+      let currentRGB='';
+      const update=value=>{const hex=String(value||'').trim().replace(/^#/,'');if(!/^[0-9a-f]{6}$/i.test(hex)){out.textContent='Enter a valid six-digit HEX colour.';return;}const normalized='#'+hex.toUpperCase(),r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16),max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,l=(max+min)/2,d=max-min;let hue=0,sat=0;if(d){sat=d/(1-Math.abs(2*l-1));if(max===r/255)hue=60*(((g-b)/255/d)%6);else if(max===g/255)hue=60*((b-r)/255/d+2);else hue=60*((r-g)/255/d+4);}hue=(hue+360)%360;const rgb=`rgb(${r}, ${g}, ${b})`,rgba=`rgba(${r}, ${g}, ${b}, 1)`,hsl=`hsl(${Math.round(hue)} ${Math.round(sat*100)}% ${Math.round(l*100)}%)`;hexInput.value=normalized;picker.value=normalized;preview.style.background=normalized;previewHex.textContent=normalized;currentRGB=rgb;out.textContent=`HEX: ${normalized}\nRGB: ${rgb}\nRGBA: ${rgba}\nHSL: ${hsl}\nCSS: --brand-color: ${normalized};`};
+      hexInput.oninput=()=>update(hexInput.value);picker.oninput=()=>update(picker.value);
+      $('#color-copy-hex').onclick=()=>copyTextToClipboard(hexInput.value).then(()=>showToast('HEX copied.')).catch(()=>showToast('Copy unavailable.'));
+      $('#color-copy-rgb').onclick=()=>copyTextToClipboard(currentRGB).then(()=>showToast('RGB copied.')).catch(()=>showToast('Copy unavailable.'));
+      $('#color-copy-css').onclick=()=>copyTextToClipboard(`--brand-color: ${hexInput.value};`).then(()=>showToast('CSS variable copied.')).catch(()=>showToast('Copy unavailable.'));
+      update(hexInput.value);
     }
 
     if (id === "url") {
@@ -1991,6 +2103,32 @@
   }
 
   function wireAdvancedTool(id) {
+    if (id === 'spreadsheet-maker') {
+      const table=$('#sheet-grid'), formula=$('#sheet-formula'), address=$('#sheet-address'), status=$('#sheet-status'), file=$('#sheet-file');
+      let rows=8,cols=8,selected='A1',data=Array.from({length:rows},()=>Array(cols).fill(''));
+      const colName=n=>{let out='';for(n++;n;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;};
+      const colIndex=name=>{let n=0;for(const c of name)n=n*26+c.charCodeAt(0)-64;return n-1;};
+      const addressOf=(r,c)=>`${colName(c)}${r+1}`;
+      const parseAddress=ref=>{const m=String(ref).toUpperCase().match(/^([A-Z]{1,3})([1-9]\d{0,2})$/);return m?{r:Number(m[2])-1,c:colIndex(m[1])}:null;};
+      const rawAt=ref=>{const p=parseAddress(ref);return p&&data[p.r]&&p.c<cols?String(data[p.r][p.c]??''):'';};
+      const rangeRefs=range=>{const m=range.toUpperCase().match(/^([A-Z]{1,3}[1-9]\d{0,2}):([A-Z]{1,3}[1-9]\d{0,2})$/);if(!m)return [range];const a=parseAddress(m[1]),b=parseAddress(m[2]);if(!a||!b)return [];const out=[];for(let r=Math.min(a.r,b.r);r<=Math.min(Math.max(a.r,b.r),199);r++)for(let c=Math.min(a.c,b.c);c<=Math.min(Math.max(a.c,b.c),49);c++)out.push(addressOf(r,c));return out;};
+      const getValue=(ref,stack=new Set())=>{const p=parseAddress(ref);if(!p||p.r>=rows||p.c>=cols)return 0;const raw=rawAt(ref).trim();if(!raw)return 0;if(!raw.startsWith('=')){const n=Number(raw);return raw!==''&&Number.isFinite(n)?n:raw;}if(stack.has(ref))throw new Error(`Circular reference at ${ref}`);const next=new Set(stack);next.add(ref);let expr=raw.slice(1).replace(/\b(SUM|AVERAGE|MIN|MAX|COUNT)\(([^()]*)\)/gi,(_,fn,args)=>{const refs=args.split(',').flatMap(part=>{const token=part.trim();if(!token)return [];if(/^[A-Z]{1,3}[1-9]\d{0,2}:[A-Z]{1,3}[1-9]\d{0,2}$/i.test(token))return rangeRefs(token);return [token.toUpperCase()];});const entries=refs.map(cell=>({raw:rawAt(cell).trim(),value:getValue(cell,next)}));const numeric=entries.filter(item=>item.raw!==''&&typeof item.value==='number'&&Number.isFinite(item.value)).map(item=>item.value);if(fn.toUpperCase()==='COUNT')return String(numeric.length);if(!numeric.length)return '0';const value=fn.toUpperCase()==='SUM'?numeric.reduce((a,b)=>a+b,0):fn.toUpperCase()==='AVERAGE'?numeric.reduce((a,b)=>a+b,0)/numeric.length:fn.toUpperCase()==='MIN'?Math.min(...numeric):Math.max(...numeric);return String(value);});
+        expr=expr.replace(/\b([A-Z]{1,3}[1-9]\d{0,2})\b/gi,(_,cell)=>{const v=getValue(cell.toUpperCase(),next);if(typeof v!=='number'&&!Number.isFinite(Number(v)))return '0';return String(Number(v)||0);});
+        try{return safeEvalMath(expr);}catch(error){throw new Error(`${ref}: ${error.message}`);}};
+      const displayValue=(ref)=>{try{const value=getValue(ref);return typeof value==='number'?String(Number(value.toPrecision(10))):String(value);}catch(error){return `#ERROR: ${error.message}`;}};
+      const draw=()=>{table.querySelector('thead').innerHTML=`<tr><th class="sheet-corner"></th>${Array.from({length:cols},(_,c)=>`<th>${colName(c)}</th>`).join('')}</tr>`;table.querySelector('tbody').innerHTML=Array.from({length:rows},(_,r)=>`<tr><th scope="row">${r+1}</th>${Array.from({length:cols},(_,c)=>{const ref=addressOf(r,c);return `<td><input class="sheet-cell ${ref===selected?'selected':''}" data-sheet-cell="${ref}" aria-label="Cell ${ref}" value="${esc(displayValue(ref))}" autocomplete="off" spellcheck="false"></td>`;}).join('')}</tr>`).join('');table.querySelectorAll('[data-sheet-cell]').forEach(input=>{input.addEventListener('focus',()=>selectCell(input.dataset.sheetCell));input.addEventListener('change',()=>commitCell(input.dataset.sheetCell,input.value));input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();commitCell(input.dataset.sheetCell,input.value);const p=parseAddress(input.dataset.sheetCell),next=addressOf(Math.min(rows-1,p.r+1),p.c);table.querySelector(`[data-sheet-cell="${next}"]`)?.focus();}else if(event.key==='Escape'){input.value=displayValue(input.dataset.sheetCell);input.blur();}});});status.textContent=`${rows} rows × ${cols} columns · ${rows*cols} cells`;};
+      const selectCell=ref=>{selected=ref;address.textContent=ref;const p=parseAddress(ref);formula.value=rawAt(ref);table.querySelectorAll('.sheet-cell').forEach(cell=>cell.classList.toggle('selected',cell.dataset.sheetCell===ref));};
+      const commitCell=(ref,value)=>{const p=parseAddress(ref);if(!p||!data[p.r])return;data[p.r][p.c]=String(value??'');const input=table.querySelector(`[data-sheet-cell="${ref}"]`);if(input)input.value=displayValue(ref);table.querySelectorAll('[data-sheet-cell]').forEach(cell=>{if(cell.dataset.sheetCell!==ref)cell.value=displayValue(cell.dataset.sheetCell);});selectCell(ref);};
+      const expand=(newRows,newCols)=>{rows=Math.max(1,Math.min(200,newRows));cols=Math.max(1,Math.min(50,newCols));data=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>data[r]?.[c]??''));draw();};
+      const csvEscape=value=>{const str=String(value??'');return /[",\r\n]/.test(str)?`"${str.replace(/"/g,'""')}"`:str;};
+      const applyFormula=()=>{commitCell(selected,formula.value);};
+      $('#sheet-apply').onclick=applyFormula;formula.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyFormula();table.querySelector(`[data-sheet-cell="${selected}"]`)?.focus();}});
+      $('#sheet-add-row').onclick=()=>expand(rows+1,cols);$('#sheet-add-col').onclick=()=>expand(rows,cols+1);
+      $('#sheet-clear').onclick=()=>showConfirm('Clear every cell in this spreadsheet?',()=>{data=Array.from({length:rows},()=>Array(cols).fill(''));draw();selectCell('A1');formula.value='';});
+      $('#sheet-export').onclick=()=>{const csv=data.map(row=>row.map(csvEscape).join(',')).join('\r\n');downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'spreadsheet.csv');};
+      $('#sheet-import').onclick=()=>file.click();file.onchange=async()=>{const selectedFile=file.files?.[0];if(!selectedFile)return;try{const parsed=parseCSV(await selectedFile.text());if(!parsed.length)throw new Error('The CSV file is empty.');const newRows=Math.min(200,parsed.length),newCols=Math.min(50,Math.max(...parsed.map(row=>row.length)));data=Array.from({length:newRows},(_,r)=>Array.from({length:newCols},(_,c)=>String(parsed[r]?.[c]??'')));rows=newRows;cols=newCols;selected='A1';draw();selectCell('A1');showToast(`Imported ${rows} rows and ${cols} columns.`);}catch(error){showToast(`CSV import failed: ${error.message}`);}finally{file.value='';}};
+      draw();selectCell(selected);return true;
+    }
     if (id === 'scientific-calculator') {
       const expressionDisplay=$('#scientific-expression'), result=$('#scientific-result'), status=$('#scientific-status'), indicators=$('#scientific-indicators');
       let expression='', answer=0, memory=0, registerA=0, angleMode='deg', shift=false, alpha=false, hyperbolic=false, engineering=false, previous=[];
@@ -2150,13 +2288,18 @@
     }
 
     if (id === 'markdown-viewer') {
-      const source=$('#markdown-source'), preview=$('#markdown-preview');
-      const render=()=>{preview.innerHTML=renderMarkdownSafe(source.value);};
-      $('#markdown-render').onclick=render; source.oninput=render;
-      $('#markdown-copy').onclick=()=>navigator.clipboard?.writeText(source.value).catch(()=>{});
-      $('#markdown-clear').onclick=()=>{source.value='';render();};
-      $('#markdown-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();render();}catch{preview.textContent='Could not read this Markdown file.';}};
-      return true;
+      const source=$('#markdown-source'),preview=$('#markdown-preview'),count=$('#markdown-count'),fileName=$('#markdown-file-name');
+      const render=()=>{preview.innerHTML=renderMarkdownSafe(source.value);count.textContent=`${source.value.length.toLocaleString()} characters · ${source.value.split(/\r?\n/).length} lines`;};
+      const insert=(before,after=before,placeholder='text')=>{const start=source.selectionStart??source.value.length,end=source.selectionEnd??source.value.length,selected=source.value.slice(start,end)||placeholder;source.setRangeText(before+selected+after,start,end,'select');source.focus();render();};
+      $('#markdown-render').onclick=render;source.oninput=render;
+      source.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='b'){event.preventDefault();insert('**');}else if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='i'){event.preventDefault();insert('*');}});
+      document.querySelectorAll('[data-md-action]').forEach(button=>button.onclick=()=>{const action=button.dataset.mdAction;const start=source.selectionStart??source.value.length,end=source.selectionEnd??source.value.length,selected=source.value.slice(start,end)||'text';const wrap=(a,b=a)=>insert(a,b,selected);if(action==='heading1'||action==='heading2'||action==='heading3'){const prefix=action==='heading1'?'# ':action==='heading2'?'## ':'### ';const lineStart=source.value.lastIndexOf('\n',Math.max(0,start-1))+1;source.setRangeText(prefix,lineStart,lineStart,'end');}else if(action==='bold')wrap('**');else if(action==='italic')wrap('*');else if(action==='strike')wrap('~~');else if(action==='inline-code')wrap('`');else if(action==='link')wrap('[',`](https://example.com "link title")`);else if(action==='image')wrap('![','](https://example.com/image.png "image description")');else if(action==='table'){const template='| Column 1 | Column 2 |\n| --- | --- |\n| Value | Value |';source.setRangeText(template,start,end,'end');}else if(action==='ul'||action==='ol'||action==='task'||action==='quote'||action==='code'||action==='hr'){const lineStart=source.value.lastIndexOf('\n',Math.max(0,start-1))+1;const lineEnd=source.value.indexOf('\n',end);const block=source.value.slice(lineStart,lineEnd<0?source.value.length:lineEnd)||selected;const prefix=action==='ul'?'- ':action==='ol'?'1. ':action==='task'?'- [ ] ':action==='quote'?'> ':'';const replacement=action==='code'?'```\n'+block+'\n```':action==='hr'?'---':block.split('\n').map(line=>prefix+line).join('\n');source.setRangeText(replacement,lineStart,lineEnd<0?source.value.length:lineEnd,'select');}render();});
+      $('#markdown-copy').onclick=()=>copyTextToClipboard(source.value).then(()=>showToast('Markdown source copied.')).catch(()=>showToast('Copy unavailable.'));
+      $('#markdown-copy-html').onclick=()=>copyTextToClipboard(renderMarkdownSafe(source.value)).then(()=>showToast('Rendered HTML copied.')).catch(()=>showToast('Copy unavailable.'));
+      $('#markdown-download').onclick=()=>downloadBlob(new Blob([source.value],{type:'text/markdown;charset=utf-8'}),'document.md');
+      $('#markdown-clear').onclick=()=>{source.value='';fileName.textContent='No file selected';render();};
+      $('#markdown-file').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{source.value=await file.text();fileName.textContent=file.name;render();}catch{preview.textContent='Could not read this Markdown file.';}};
+      render();return true;
     }
 
     if (id === 'json-tree-viewer') {
@@ -2206,18 +2349,55 @@
   }
 
   function renderMarkdownSafe(source) {
-    const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let html='',paragraph=[],list=null,code=false,codeLines=[];
-    const inline=text=>{let x=esc(text);x=x.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/~~(.+?)~~/g,'<del>$1</del>');x=x.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);return x;};
-    const flushParagraph=()=>{if(paragraph.length){html+=`<p>${paragraph.map(inline).join('<br>')}</p>`;paragraph=[];}};
-    const closeList=()=>{if(list){html+=`</${list}>`;list=null;}};
-    for(const line of lines){if(/^\s*```/.test(line)){flushParagraph();closeList();if(!code){code=true;codeLines=[];}else{html+=`<pre><code>${esc(codeLines.join('\n'))}</code></pre>`;code=false;}continue;}if(code){codeLines.push(line);continue;}
-      const heading=line.match(/^(#{1,6})\s+(.+)$/);if(heading){flushParagraph();closeList();const n=heading[1].length;html+=`<h${n}>${inline(heading[2])}</h${n}>`;continue;}
-      const bullet=line.match(/^\s*[-*+]\s+(.+)$/),ordered=line.match(/^\s*\d+[.)]\s+(.+)$/);if(bullet||ordered){flushParagraph();const tag=bullet?'ul':'ol';if(list!==tag){closeList();html+=`<${tag}>`;list=tag;}html+=`<li>${inline((bullet||ordered)[1])}</li>`;continue;}
-      if(/^\s*>/.test(line)){flushParagraph();closeList();html+=`<blockquote>${inline(line.replace(/^\s*>\s?/,''))}</blockquote>`;continue;}
-      if(/^\s*(---+|\*\*\*|___)\s*$/.test(line)){flushParagraph();closeList();html+='<hr>';continue;}
-      if(!line.trim()){flushParagraph();closeList();continue;}paragraph.push(line);
-    }
-    if(code)html+=`<pre><code>${esc(codeLines.join('\n'))}</code></pre>`;flushParagraph();closeList();return html||'<p class="small">Nothing to preview yet.</p>';
+    const raw=String(source||'').replace(/\r\n?/g,'\n');
+    if(!raw.trim())return '<p class="small">Nothing to preview yet.</p>';
+    const references={};
+    const lines=raw.split('\n').filter(line=>{const m=line.match(/^\s*\[([^\]]+)\]:\s*(\S+)(?:\s+['"](.*?)['"])?\s*$/);if(m){references[m[1].toLowerCase()]={url:m[2],title:m[3]||''};return false;}return true;});
+    const safeUrl=(value,image=false)=>{const url=String(value||'').trim().replace(/["<>]/g,'');if(/^(https?:\/\/|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(url)&&!url.startsWith('//'))return url;if(!/^[a-z][a-z0-9+.-]*:/i.test(url)&&!url.startsWith('//'))return url;if(image&&/^data:image\/(png|jpeg|gif|webp);base64,/i.test(url))return url;return '';};
+    const inline=value=>{
+      let text=String(value||''),codes=[];
+      text=text.replace(/(`+)(.*?)\1/g,(_,ticks,code)=>{const token=`\u0000CODE${codes.length}\u0000`;codes.push(`<code>${esc(code.replace(/\n/g,' '))}</code>`);return token;});
+      text=esc(text);
+      text=text.replace(/!\[([^\]]*)\]\((\S+?)(?:\s+["']([^"']*)["'])?\)/g,(_,alt,url,title)=>{const safe=safeUrl(url,true);return safe?`<img src="${esc(safe)}" alt="${alt}" ${title?`title="${esc(title)}"`:''} loading="lazy">`:`${alt}`;});
+      text=text.replace(/\[([^\]]+)\]\((\S+?)(?:\s+["']([^"']*)["'])?\)/g,(_,label,url,title)=>{const safe=safeUrl(url,false);return safe?`<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer" ${title?`title="${esc(title)}"`:''}>${label}</a>`:label;});
+      text=text.replace(/!?\[([^\]]+)\]\[([^\]]*)\]/g,(full,label,ref)=>{const item=references[(ref||label).toLowerCase()];if(!item)return full;const safe=safeUrl(item.url,full.startsWith('!'));return safe?(full.startsWith('!')?`<img src="${esc(safe)}" alt="${label}" loading="lazy">`:`<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`):label;});
+      text=text.replace(/&lt;(https?:\/\/[^\s&]+)&gt;/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      text=text.replace(/(^|\s)(https?:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+      text=text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/__(.+?)__/g,'<strong>$1</strong>').replace(/~~(.+?)~~/g,'<del>$1</del>').replace(/\*(?!\s)(.+?)(?<!\s)\*/g,'<em>$1</em>').replace(/_(?!\s)(.+?)(?<!\s)_/g,'<em>$1</em>');
+      text=text.replace(/\\([\\`*_{}\[\]()#+\-.!>])/g,'$1');
+      return text.replace(/\u0000CODE(\d+)\u0000/g,(_,i)=>codes[Number(i)]||'');
+    };
+    const isList=line=>/^\s*(?:[-+*]|\d+[.)])\s+/.test(line);
+    const listMatch=line=>{const m=line.match(/^(\s*)([-+*]|\d+[.)])\s+(.*)$/);return m?{indent:m[1].replace(/\t/g,'    ').length,tag:/^\d/.test(m[2])?'ol':'ul',marker:m[2],text:m[3]}:null;};
+    const isTableDivider=line=>/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+    const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split(/(?<!\\)\|/).map(x=>x.replace(/\\\|/g,'|').trim());
+    const parseList=(items,start,baseIndent)=>{
+      let i=start,html='',tag=null;
+      while(i<items.length){const m=listMatch(items[i]);if(!m||m.indent<baseIndent)break;if(m.indent>baseIndent){break;}
+        if(tag!==m.tag){if(tag)html+=`</${tag}>`;tag=m.tag;html+=`<${tag}>`;}
+        let content=m.text,task=content.match(/^\[([ xX])\]\s+(.*)$/);i++;let item=`<li>${task?`<span class="md-task"><input type="checkbox" disabled ${task[1].toLowerCase()==='x'?'checked':''}><span>${inline(task[2])}</span></span>`:inline(content)}`;
+        if(i<items.length){const next=listMatch(items[i]);if(next&&next.indent>baseIndent){const nested=parseList(items,i,next.indent);item+=nested.html;i=nested.index;}}
+        while(i<items.length&&items[i].trim()&&!isList(items[i])&&!/^(#{1,6})\s/.test(items[i])&&!/^\s*>/.test(items[i])){const indent=items[i].match(/^\s*/)[0].replace(/\t/g,'    ').length;if(indent<=baseIndent)break;item+=`<br>${inline(items[i].trim())}`;i++;}
+        item+='</li>';html+=item;
+      }
+      if(tag)html+=`</${tag}>`;return {html,index:i};
+    };
+    const parseBlocks=blockLines=>{
+      let html='',i=0;
+      while(i<blockLines.length){const line=blockLines[i];if(!line.trim()){i++;continue;}
+        const fence=line.match(/^\s*(```+|~~~+)\s*([\w+-]*)\s*$/);
+        if(fence){const marker=fence[1][0],lang=fence[2];i++;const code=[];while(i<blockLines.length&&!new RegExp(`^\\s*${marker}{3,}\\s*$`).test(blockLines[i]))code.push(blockLines[i++]);if(i<blockLines.length)i++;html+=`<pre><code${lang?` class="language-${esc(lang)}"`:''}>${esc(code.join('\n'))}</code></pre>`;continue;}
+        const heading=line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);if(heading){const level=heading[1].length;html+=`<h${level}>${inline(heading[2])}</h${level}>`;i++;continue;}
+        if(i+1<blockLines.length&&/^\s*(?:=+|-+)\s*$/.test(blockLines[i+1])&&line.trim()){const level=blockLines[i+1].trim()[0]==='='?1:2;html+=`<h${level}>${inline(line.trim())}</h${level}>`;i+=2;continue;}
+        if(/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)){html+='<hr>';i++;continue;}
+        if(/^\s*>/.test(line)){const quote=[];while(i<blockLines.length&&/^\s*>/.test(blockLines[i]))quote.push(blockLines[i++].replace(/^\s*>\s?/,'').replace(/^\s*$/, ''));html+=`<blockquote>${parseBlocks(quote)}</blockquote>`;continue;}
+        if(isList(line)){const m=listMatch(line),nested=parseList(blockLines,i,m.indent);html+=nested.html;i=nested.index;continue;}
+        if(i+1<blockLines.length&&line.includes('|')&&isTableDivider(blockLines[i+1])){const headers=cells(line),aligns=cells(blockLines[i+1]).map(c=>c.startsWith(':')&&c.endsWith(':')?'center':c.endsWith(':')?'right':c.startsWith(':')?'left':'');i+=2;const body=[];while(i<blockLines.length&&blockLines[i].includes('|')&&blockLines[i].trim()){body.push(cells(blockLines[i++]));}html+='<div class="md-table-wrap"><table><thead><tr>'+headers.map((c,n)=>`<th${aligns[n]?` style="text-align:${aligns[n]}"`:''}>${inline(c)}</th>`).join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+headers.map((_,n)=>`<td${aligns[n]?` style="text-align:${aligns[n]}"`:''}>${inline(row[n]||'')}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>';continue;}
+        const paragraph=[];while(i<blockLines.length&&blockLines[i].trim()&&!/^\s{0,3}(?:#{1,6}\s|```|~~~|>|[-+*]\s+|\d+[.)]\s+|---+\s*$|\*\*\*+\s*$|___+\s*$)/.test(blockLines[i])&&!(i+1<blockLines.length&&isTableDivider(blockLines[i+1]))){paragraph.push(blockLines[i++]);}if(!paragraph.length){paragraph.push(blockLines[i++]);}html+=`<p>${paragraph.map(inline).join('<br>')}</p>`;
+      }
+      return html;
+    };
+    return parseBlocks(lines)||'<p class="small">Nothing to preview yet.</p>';
   }
 
   // Search correction vocabulary is adapted from the supplied BhasaBot local typo rules.

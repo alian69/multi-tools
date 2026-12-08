@@ -16,7 +16,7 @@ window.TOOLS = [
   {id:"random",name:"Random number",category:"General",emoji:"🎲",desc:"Pick a random number in a range.",keywords:"random number dice",popular:false},
   {id:"date",name:"Date calculator",category:"General",emoji:"📅",desc:"Calculate days between dates.",keywords:"date days between date calculator",popular:false},
   {id:"average",name:"Average calculator",category:"Math",emoji:"📊",desc:"Calculate average, min and max.",keywords:"average mean statistics",popular:false},
-  {id:"color",name:"Color converter",category:"Developer",emoji:"🎨",desc:"Convert HEX and RGB colors.",keywords:"color converter hex rgb",popular:false},
+  {id:"color",name:"Color picker & maker",category:"Developer",emoji:"🎨",desc:"Choose a custom colour and inspect HEX, RGB, RGBA and HSL values.",keywords:"color colour picker maker choose custom hex rgb rgba hsl palette",popular:true},
   {id:"url",name:"URL encoder",category:"Developer",emoji:"🔗",desc:"Encode and decode URL text.",keywords:"url encode decode percent",popular:false},
   {id:"timestamp",name:"Timestamp converter",category:"Developer",emoji:"⏱️",desc:"Convert Unix timestamps and dates.",keywords:"timestamp unix time date",popular:false},
   {id:"notes",name:"Notes",category:"Productivity",emoji:"📒",desc:"Keep a note saved on this device.",keywords:"notes note memo",popular:false},
@@ -151,4 +151,5 @@ window.TOOLS = [
   ,{id:"color-mixer",name:"Colour mixer",category:"Developer",emoji:"🖌️",desc:"Blend two HEX colours and calculate the resulting colour.",keywords:"color colour mixer blend mix combine hex rgb",popular:false}
   ,{id:"css-specificity",name:"CSS specificity checker",category:"Developer",emoji:"#️⃣",desc:"Estimate selector specificity and show its tuple order.",keywords:"css selector specificity id class element pseudo class weight",popular:false}
   ,{id:"http-status",name:"HTTP status code reference",category:"Developer",emoji:"🌐",desc:"Look up common HTTP response status codes and meanings.",keywords:"http status code 200 301 400 401 403 404 500 api response",popular:false}
+  ,{id:"spreadsheet-maker",name:"Spreadsheet maker",category:"Productivity",emoji:"▦",desc:"Create editable spreadsheets with formulas, rows, columns and CSV import/export.",keywords:"spreadsheet maker spreadsheet editor excel sheets workbook table cells formula sum average csv import export rows columns",popular:true}
 ];
